@@ -1,6 +1,6 @@
 {
   "name": "matwind",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "license": "MIT",
   "bin": {
@@ -14,7 +14,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check": "node cli/check.mjs"
   },
   "dependencies": {
     "react": "18.2.0",
@@ -22,6 +23,7 @@
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@tailwindcss/vite": "^4.3.2",
     "@types/react": "18.2.0",
     "@types/react-dom": "18.2.0",
