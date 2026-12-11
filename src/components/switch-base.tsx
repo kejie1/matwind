@@ -1,5 +1,6 @@
-import { useEffect, useRef, type InputHTMLAttributes, type ReactNode } from "react";
+import { forwardRef, useEffect, useRef, type InputHTMLAttributes, type ReactNode } from "react";
 import { cn } from "../lib/cn";
+import { useMergeRefs } from "../lib/ref";
 import { RippleLayer, useRipple } from "./ripple";
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
@@ -8,19 +9,22 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
   indeterminate?: boolean;
 };
 
-export function SwitchBase({ icon, disabled, size = "medium", className, indeterminate, ...rest }: Props) {
+export const SwitchBase = forwardRef<HTMLInputElement, Props>(function SwitchBase(
+  { icon, disabled, size = "medium", className, indeterminate, ...rest },
+  ref,
+) {
   const ripple = useRipple(disabled);
   const inputRef = useRef<HTMLInputElement>(null);
+  const setInput = useMergeRefs(inputRef, ref);
   const small = size === "small";
 
   useEffect(() => {
     if (inputRef.current) inputRef.current.indeterminate = !!indeterminate;
   }, [indeterminate]);
+
   return (
     <span
-      ref={(node) => {
-        ripple.ref.current = node;
-      }}
+      ref={ripple.ref}
       className={cn(
         "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full align-middle",
         small ? "size-8" : "size-[42px]",
@@ -34,7 +38,7 @@ export function SwitchBase({ icon, disabled, size = "medium", className, indeter
       <span className={cn("relative z-[1] inline-flex", small ? "[&>svg]:size-5" : "[&>svg]:size-6")}>{icon}</span>
       <input
         {...rest}
-        ref={inputRef}
+        ref={setInput}
         disabled={disabled}
         className="absolute z-[2] m-0 size-full cursor-pointer opacity-0 disabled:cursor-default"
         onPointerDown={ripple.bind.onPointerDown}
@@ -45,4 +49,5 @@ export function SwitchBase({ icon, disabled, size = "medium", className, indeter
       />
     </span>
   );
-}
+});
+SwitchBase.displayName = "SwitchBase";

@@ -1,18 +1,9 @@
-import type { MouseEventHandler, ReactNode } from "react";
+import { forwardRef, type MouseEventHandler, type ReactNode } from "react";
 import { cn } from "../lib/cn";
+import { useMergeRefs } from "../lib/ref";
 import { RippleLayer, useRipple } from "./ripple";
 
-export function Chip({
-  variant = "filled",
-  size = "medium",
-  color,
-  onDelete,
-  icon,
-  className,
-  disabled,
-  children,
-  onClick,
-}: {
+type ChipProps = {
   variant?: "filled" | "outlined";
   size?: "medium" | "small";
   color?: "default" | "primary";
@@ -22,17 +13,28 @@ export function Chip({
   disabled?: boolean;
   children: ReactNode;
   onClick?: MouseEventHandler<HTMLElement>;
-}) {
+};
+
+export const Chip = forwardRef<HTMLSpanElement, ChipProps>(function Chip({
+  variant = "filled",
+  size = "medium",
+  color,
+  onDelete,
+  icon,
+  className,
+  disabled,
+  children,
+  onClick,
+}, ref) {
   const clickable = !!onClick;
   const ripple = useRipple(disabled || !clickable);
+  const setRef = useMergeRefs(ripple.ref, ref);
   return (
     <span
       role={clickable ? "button" : undefined}
       tabIndex={clickable && !disabled ? 0 : undefined}
       onClick={disabled ? undefined : onClick}
-      ref={(node) => {
-        ripple.ref.current = node;
-      }}
+      ref={setRef}
       onPointerDown={clickable ? ripple.bind.onPointerDown : undefined}
       onPointerUp={clickable ? ripple.bind.onPointerUp : undefined}
       onPointerCancel={clickable ? ripple.bind.onPointerCancel : undefined}
@@ -74,4 +76,5 @@ export function Chip({
       ) : null}
     </span>
   );
-}
+});
+Chip.displayName = "Chip";

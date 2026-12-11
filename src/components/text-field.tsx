@@ -1,4 +1,14 @@
-import { useState, type ChangeEvent, type FocusEvent, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
+import {
+  forwardRef,
+  useId,
+  useState,
+  type ChangeEvent,
+  type FocusEvent,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type Ref,
+  type TextareaHTMLAttributes,
+} from "react";
 import { cn } from "../lib/cn";
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
@@ -14,38 +24,47 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
   endAdornment?: ReactNode;
 };
 
-export function TextField({
-  label = "",
-  variant = "outlined",
-  size = "medium",
-  error,
-  helperText,
-  fullWidth,
-  className,
-  disabled,
-  value,
-  defaultValue,
-  onFocus,
-  onBlur,
-  onChange,
-  id,
-  multiline,
-  minRows = 3,
-  startAdornment,
-  endAdornment,
-  ...rest
-}: Props) {
+export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Props>(function TextField(
+  {
+    label = "",
+    variant = "outlined",
+    size = "medium",
+    error,
+    helperText,
+    fullWidth,
+    className,
+    disabled,
+    value,
+    defaultValue,
+    onFocus,
+    onBlur,
+    onChange,
+    id,
+    multiline,
+    minRows = 3,
+    startAdornment,
+    endAdornment,
+    "aria-describedby": ariaDescribedBy,
+    ...rest
+  },
+  ref,
+) {
+  const uid = useId();
   const [focused, setFocused] = useState(false);
   const [inner, setInner] = useState(String(defaultValue ?? ""));
   const current = value !== undefined ? String(value) : inner;
   const shrink = focused || current.length > 0 || !!startAdornment;
   const inputId = id ?? (label.replace(/\s+/g, "-").toLowerCase() || "field");
+  const helperId = helperText ? `${uid}-helper` : undefined;
+  const describedBy = [helperId, ariaDescribedBy].filter(Boolean).join(" ") || undefined;
 
   const field = {
     id: inputId,
     disabled,
     className: cn("md-field-input", multiline && "md-field-area"),
     placeholder: " ",
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby": describedBy,
     ...(value !== undefined ? { value } : { defaultValue }),
     onFocus: (e: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       setFocused(true);
@@ -82,10 +101,11 @@ export function TextField({
           <textarea
             {...(rest as TextareaHTMLAttributes<HTMLTextAreaElement>)}
             {...field}
+            ref={ref as Ref<HTMLTextAreaElement>}
             rows={minRows}
           />
         ) : (
-          <input {...rest} {...field} />
+          <input {...rest} {...field} ref={ref as Ref<HTMLInputElement>} />
         )}
         {endAdornment ? <span className="md-field-adorn">{endAdornment}</span> : null}
         {variant === "outlined" ? (
@@ -98,7 +118,12 @@ export function TextField({
           <span className="md-field-underline" aria-hidden />
         )}
       </div>
-      {helperText ? <p className="md-field-helper">{helperText}</p> : null}
+      {helperText ? (
+        <p id={helperId} className="md-field-helper">
+          {helperText}
+        </p>
+      ) : null}
     </div>
   );
-}
+});
+TextField.displayName = "TextField";

@@ -1,5 +1,6 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { cn } from "../lib/cn";
+import { useMergeRefs } from "../lib/ref";
 import { RippleLayer, useRipple } from "./ripple";
 import type { ButtonColor, ButtonSize } from "./button";
 
@@ -22,28 +23,30 @@ const fill: Record<ButtonColor, string> = {
   inherit: "bg-[var(--md-inherit-contained)] text-[var(--md-text)] hover:bg-[var(--md-inherit-contained-hover)]",
 };
 
-export function Fab({
-  color = "primary",
-  size = "medium",
-  variant = "circular",
-  className,
-  disabled,
-  children,
-  type = "button",
-  onPointerDown,
-  onPointerUp,
-  onPointerCancel,
-  onKeyDown,
-  onKeyUp,
-  ...rest
-}: Props) {
+export const Fab = forwardRef<HTMLButtonElement, Props>(function Fab(
+  {
+    color = "primary",
+    size = "medium",
+    variant = "circular",
+    className,
+    disabled,
+    children,
+    type = "button",
+    onPointerDown,
+    onPointerUp,
+    onPointerCancel,
+    onKeyDown,
+    onKeyUp,
+    ...rest
+  },
+  ref,
+) {
   const ripple = useRipple(disabled);
+  const setRef = useMergeRefs(ripple.ref, ref);
   return (
     <button
       {...rest}
-      ref={(node) => {
-        ripple.ref.current = node;
-      }}
+      ref={setRef}
       type={type}
       disabled={disabled}
       onPointerDown={(e) => {
@@ -84,4 +87,5 @@ export function Fab({
       <span className="relative z-[1] inline-flex items-center leading-none [&_svg]:block [&_svg]:size-6">{children}</span>
     </button>
   );
-}
+});
+Fab.displayName = "Fab";

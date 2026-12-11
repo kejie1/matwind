@@ -1,18 +1,12 @@
-import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
+import { Children, cloneElement, forwardRef, isValidElement, type ReactElement, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 
-export function Stepper({
-  activeStep = 0,
-  children,
-  className,
-}: {
-  activeStep?: number;
-  children: ReactNode;
-  className?: string;
-}) {
+type StepperProps = { activeStep?: number; children: ReactNode; className?: string };
+
+export const Stepper = forwardRef<HTMLOListElement, StepperProps>(function Stepper({ activeStep = 0, children, className }, ref) {
   const steps = Children.toArray(children);
   return (
-    <ol className={cn("m-0 flex list-none items-center p-0", className)}>
+    <ol ref={ref} className={cn("m-0 flex list-none items-center p-0", className)}>
       {steps.map((child, i) => (
         <li key={i} className={cn("flex items-center", i < steps.length - 1 && "flex-1")}>
           {isValidElement(child)
@@ -32,22 +26,15 @@ export function Stepper({
       ))}
     </ol>
   );
-}
+});
+Stepper.displayName = "Stepper";
 
-export function Step({
-  children,
-  index = 0,
-  active,
-  completed,
-}: {
-  children: ReactNode;
-  index?: number;
-  active?: boolean;
-  completed?: boolean;
-}) {
+type StepProps = { children: ReactNode; index?: number; active?: boolean; completed?: boolean };
+
+export const Step = forwardRef<HTMLSpanElement, StepProps>(function Step({ children, index = 0, active, completed }, ref) {
   const on = !!active || !!completed;
   return (
-    <span className="inline-flex shrink-0 items-center gap-2">
+    <span ref={ref} className="inline-flex shrink-0 items-center gap-2">
       <span
         className={cn(
           "inline-flex size-6 items-center justify-center rounded-full text-[0.75rem]",
@@ -67,4 +54,5 @@ export function Step({
       </span>
     </span>
   );
-}
+});
+Step.displayName = "Step";

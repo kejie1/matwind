@@ -136,7 +136,7 @@ export function LandingPage() {
             <div className="flex size-10 items-center justify-center rounded-xl bg-amber-50 text-lg font-bold text-amber-600">3</div>
             <div>
               <h3 className="text-base font-bold text-slate-900">{t("改 CSS 变量", "Change CSS variables")}</h3>
-              <p className="mt-1 text-xs leading-relaxed text-slate-500">{t("主题就是 --md-* 。覆盖用 className，动态像素用 style。", "The theme is --md-*. Override with className; dynamic pixels with style.")}</p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-500">{t("主题就是 --md-* 。className 里后写的工具类会覆盖组件自带的，动态像素用 style。", "The theme is --md-*. A later className utility overrides the built-in one; dynamic pixels use style.")}</p>
             </div>
             <div className="doc-scroll overflow-x-auto rounded-lg bg-slate-900 px-3 py-2 font-mono text-xs text-slate-300">
               <Highlighted code={`--md-primary: #1976d2;`} />

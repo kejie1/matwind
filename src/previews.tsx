@@ -40,7 +40,7 @@ import { Step, Stepper } from "./components/stepper";
 import { SvgIcon } from "./components/svg-icon";
 import { Switch } from "./components/switch";
 import { Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, TableSortLabel } from "./components/table";
-import { Tab, Tabs } from "./components/tabs";
+import { Tab, TabPanel, Tabs } from "./components/tabs";
 import { TextField } from "./components/text-field";
 import { ToggleButton, ToggleButtonGroup } from "./components/toggle-button";
 import { Tooltip } from "./components/tooltip";
@@ -304,7 +304,7 @@ export const previews: Record<string, PlaygroundSpec> = {
       ["indeterminate", "boolean", "", ["横杠态", "dash state"]],
       ["disabled", "boolean", ""],
       ["size", '"medium" | "small"', ""],
-      ["onChange", "(e: { target: { checked: boolean } }) => void", ""],
+      ["onChange", "(e: ChangeEvent<HTMLInputElement>) => void", "", ["读 e.target.checked", "read e.target.checked"]],
     ],
     code: (p) => `<FormControlLabel control={${emit("Checkbox", p)}} label="Agree" />`,
     Preview: ({ p, set }) => (
@@ -484,7 +484,7 @@ export const previews: Record<string, PlaygroundSpec> = {
     ],
     props: [
       ["checked", "boolean", ""],
-      ["onChange", "(e: { target: { checked: boolean } }) => void", ""],
+      ["onChange", "(e: ChangeEvent<HTMLInputElement>) => void", "", ["读 e.target.checked", "read e.target.checked"]],
       ["disabled / size", "", "", ["同 Checkbox", "same as Checkbox"]],
     ],
     code: (p) => `<FormControlLabel control={${emit("Switch", p)}} label="On" />`,
@@ -1097,7 +1097,10 @@ export const previews: Record<string, PlaygroundSpec> = {
   },
   menu: {
     file: "menu.tsx",
-    note: ["MenuItem 从 select.tsx 再导出。MenuList 是不定位的菜单列表。", "MenuItem is re-exported from select.tsx. MenuList is an unpositioned menu list."],
+    note: [
+      "打开后方向键、Home、End、Enter 操作，Esc 关闭并把焦点还回按钮。滚动和改变窗口大小时菜单位置会跟着走。",
+      "Arrow keys, Home, End, and Enter move through items. Esc closes and returns focus. The menu follows scroll and resize.",
+    ],
     defaults: {},
     controls: [],
     props: [
@@ -1192,19 +1195,31 @@ export const previews: Record<string, PlaygroundSpec> = {
   },
   tabs: {
     file: "tabs.tsx",
-    note: ["指示条宽度/位置跟 MUI 一样用 transform。", "Indicator width/position use transform, same as MUI."],
+    note: [
+      "方向键、Home、End 移动并选中。TabPanel 和标签用 aria-controls 连在一起。",
+      "Arrow keys, Home, and End move the selection. TabPanel links with aria-controls.",
+    ],
     defaults: { value: "one" },
     controls: [{ name: "value", kind: "radio", options: ["one", "two", "three"] }],
     props: [],
-    code: (p) => `<Tabs value="${p.value}" onChange={setTab}>\n  <Tab value="one" label="Item one" />\n</Tabs>`,
+    code: (p) =>
+      `<Tabs value="${p.value}" onChange={setTab}>\n  <Tab value="one" label="Item one" />\n  <Tab value="two" label="Item two" />\n  <Tab value="three" label="Item three" />\n  <TabPanel value="${p.value}">Panel: ${p.value}</TabPanel>\n</Tabs>`,
     Preview: ({ p, set }) => (
       <div className="w-full">
         <Tabs value={p.value} onChange={(v) => set("value", v)}>
           <Tab value="one" label="Item one" />
           <Tab value="two" label="Item two" />
           <Tab value="three" label="Item three" />
+          <TabPanel value="one" className="mb-0 mt-4 text-[var(--md-text-secondary)]">
+            Panel: one
+          </TabPanel>
+          <TabPanel value="two" className="mb-0 mt-4 text-[var(--md-text-secondary)]">
+            Panel: two
+          </TabPanel>
+          <TabPanel value="three" className="mb-0 mt-4 text-[var(--md-text-secondary)]">
+            Panel: three
+          </TabPanel>
         </Tabs>
-        <p className="mb-0 mt-4 text-[var(--md-text-secondary)]">Panel: {p.value}</p>
       </div>
     ),
   },

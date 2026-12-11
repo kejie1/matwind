@@ -1,4 +1,4 @@
-import type { HTMLAttributes, ReactNode } from "react";
+import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 
 type Severity = "error" | "warning" | "info" | "success";
@@ -40,26 +40,33 @@ const filled: Record<Severity, string> = {
   success: "bg-[var(--md-success)] text-white",
 };
 
-export function AlertTitle({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("-mt-0.5 mb-2 font-medium leading-[1.5] tracking-[0.00938em]", className)}>{children}</div>;
-}
+export const AlertTitle = forwardRef<HTMLDivElement, { children: ReactNode; className?: string }>(function AlertTitle(
+  { children, className },
+  ref,
+) {
+  return (
+    <div ref={ref} className={cn("-mt-0.5 mb-2 font-medium leading-[1.5] tracking-[0.00938em]", className)}>
+      {children}
+    </div>
+  );
+});
+AlertTitle.displayName = "AlertTitle";
 
-export function Alert({
-  severity = "success",
-  variant = "standard",
-  onClose,
-  children,
-  className,
-  ...rest
-}: HTMLAttributes<HTMLDivElement> & {
+type AlertProps = HTMLAttributes<HTMLDivElement> & {
   severity?: Severity;
   variant?: "standard" | "filled" | "outlined";
   onClose?: () => void;
   children: ReactNode;
-}) {
+};
+
+export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
+  { severity = "success", variant = "standard", onClose, children, className, ...rest },
+  ref,
+) {
   return (
     <div
       {...rest}
+      ref={ref}
       role="alert"
       className={cn(
         "flex items-center gap-3 rounded-[var(--md-radius)] px-4 py-1.5 text-[0.875rem] leading-[1.43] tracking-[0.01071em]",
@@ -85,4 +92,5 @@ export function Alert({
       ) : null}
     </div>
   );
-}
+});
+Alert.displayName = "Alert";

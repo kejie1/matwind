@@ -1,21 +1,20 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { forwardRef, useEffect, useRef, type ReactNode } from "react";
 import { cn } from "../lib/cn";
+import { useMergeRefs } from "../lib/ref";
 
-export function Drawer({
-  open,
-  onClose,
-  anchor = "left",
-  children,
-}: {
+type Props = {
   open: boolean;
   onClose: () => void;
   anchor?: "left" | "right" | "top" | "bottom";
   children: ReactNode;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
+};
+
+export const Drawer = forwardRef<HTMLDialogElement, Props>(function Drawer({ open, onClose, anchor = "left", children }, ref) {
+  const local = useRef<HTMLDialogElement>(null);
+  const setRef = useMergeRefs(local, ref);
 
   useEffect(() => {
-    const el = ref.current;
+    const el = local.current;
     if (!el) return;
     if (open && !el.open) el.showModal();
     if (!open && el.open) el.close();
@@ -23,11 +22,11 @@ export function Drawer({
 
   return (
     <dialog
-      ref={ref}
+      ref={setRef}
       className={cn("md-drawer", `md-drawer-${anchor}`)}
       onClose={onClose}
       onClick={(e) => {
-        if (e.target === ref.current) onClose();
+        if (e.target === local.current) onClose();
       }}
     >
       <div className="md-drawer-paper" onClick={(e) => e.stopPropagation()}>
@@ -35,4 +34,5 @@ export function Drawer({
       </div>
     </dialog>
   );
-}
+});
+Drawer.displayName = "Drawer";

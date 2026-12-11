@@ -2,6 +2,9 @@ const raw = {
   ...import.meta.glob("./components/*.tsx", { query: "?raw", import: "default", eager: true }),
   ...import.meta.glob("./lib/cn.ts", { query: "?raw", import: "default", eager: true }),
   ...import.meta.glob("./lib/ripple.ts", { query: "?raw", import: "default", eager: true }),
+  ...import.meta.glob("./lib/ref.ts", { query: "?raw", import: "default", eager: true }),
+  ...import.meta.glob("./lib/anchor.ts", { query: "?raw", import: "default", eager: true }),
+  ...import.meta.glob("./lib/keys.ts", { query: "?raw", import: "default", eager: true }),
   ...import.meta.glob("./material.css", { query: "?raw", import: "default", eager: true }),
 } as Record<string, string>;
 

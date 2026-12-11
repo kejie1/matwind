@@ -1,10 +1,9 @@
-import { useState, type InputHTMLAttributes } from "react";
+import { forwardRef, useState, type InputHTMLAttributes } from "react";
 import { SwitchBase } from "./switch-base";
 
-type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "size" | "onChange"> & {
+type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
   size?: "medium" | "small";
   indeterminate?: boolean;
-  onChange?: (e: { target: { checked: boolean } }) => void;
 };
 
 function Icon({ kind }: { kind: "off" | "on" | "ind" }) {
@@ -29,21 +28,17 @@ function Icon({ kind }: { kind: "off" | "on" | "ind" }) {
   );
 }
 
-export function Checkbox({
-  checked,
-  defaultChecked,
-  indeterminate,
-  disabled,
-  size,
-  onChange,
-  ...rest
-}: Props) {
+export const Checkbox = forwardRef<HTMLInputElement, Props>(function Checkbox(
+  { checked, defaultChecked, indeterminate, disabled, size, onChange, ...rest },
+  ref,
+) {
   const [inner, setInner] = useState(!!defaultChecked);
   const on = checked ?? inner;
   const kind = indeterminate ? "ind" : on ? "on" : "off";
   return (
     <SwitchBase
       {...rest}
+      ref={ref}
       type="checkbox"
       role="checkbox"
       checked={on}
@@ -51,10 +46,12 @@ export function Checkbox({
       size={size}
       icon={<Icon kind={kind} />}
       indeterminate={indeterminate}
+      aria-checked={indeterminate ? "mixed" : on}
       onChange={(e) => {
         if (checked === undefined) setInner(e.target.checked);
-        onChange?.({ target: { checked: e.target.checked } });
+        onChange?.(e);
       }}
     />
   );
-}
+});
+Checkbox.displayName = "Checkbox";

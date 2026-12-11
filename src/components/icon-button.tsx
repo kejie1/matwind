@@ -1,5 +1,6 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { cn } from "../lib/cn";
+import { useMergeRefs } from "../lib/ref";
 import { RippleLayer, useRipple } from "./ripple";
 import type { ButtonColor, ButtonSize } from "./button";
 
@@ -22,27 +23,29 @@ const ink: Record<ButtonColor, string> = {
   inherit: "text-[var(--md-action-active)] hover:bg-[var(--md-action-hover)]",
 };
 
-export function IconButton({
-  color = "inherit",
-  size = "medium",
-  className,
-  disabled,
-  children,
-  type = "button",
-  onPointerDown,
-  onPointerUp,
-  onPointerCancel,
-  onKeyDown,
-  onKeyUp,
-  ...rest
-}: Props) {
+export const IconButton = forwardRef<HTMLButtonElement, Props>(function IconButton(
+  {
+    color = "inherit",
+    size = "medium",
+    className,
+    disabled,
+    children,
+    type = "button",
+    onPointerDown,
+    onPointerUp,
+    onPointerCancel,
+    onKeyDown,
+    onKeyUp,
+    ...rest
+  },
+  ref,
+) {
   const ripple = useRipple(disabled);
+  const setRef = useMergeRefs(ripple.ref, ref);
   return (
     <button
       {...rest}
-      ref={(node) => {
-        ripple.ref.current = node;
-      }}
+      ref={setRef}
       type={type}
       disabled={disabled}
       onPointerDown={(e) => {
@@ -80,4 +83,5 @@ export function IconButton({
       <span className="relative z-[1] inline-flex [&>svg]:size-[1em]">{children}</span>
     </button>
   );
-}
+});
+IconButton.displayName = "IconButton";

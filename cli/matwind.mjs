@@ -167,6 +167,9 @@ export async function add(ids, { cwd = process.cwd(), log = console.log } = {}) 
   for (const f of written) log(`added ${f}`);
   for (const f of skipped) log(`skip ${f} (exists)`);
   log('import "./src/material.css" from your CSS entry (once).');
+  if ([...bundle.values()].some((text) => text.includes('from "tailwind-merge"'))) {
+    log("npm install tailwind-merge");
+  }
   return { written, skipped };
 }
 
@@ -261,12 +264,15 @@ async function onMcp(msg) {
     const raw = msg.params?.arguments?.components;
     const names = Array.isArray(raw) ? raw : raw ? [raw] : [];
     try {
-      const { written, skipped } = await add(names, { log() {} });
-      const text = [
-        ...written.map((f) => `added ${f}`),
-        ...skipped.map((f) => `skip ${f} (exists)`),
-        'import "./src/material.css" from your CSS entry (once).',
-      ].join("\n");
+      const lines = [];
+      await add(names, {
+        log(line) {
+          lines.push(line);
+        },
+      });
+      // add() logs added/skip lines, the material.css import reminder and,
+      // when needed, the `npm install tailwind-merge` reminder.
+      const text = lines.join("\n");
       send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text }] } });
     } catch (err) {
       send({

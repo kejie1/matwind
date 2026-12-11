@@ -8,7 +8,7 @@ Looks like [`@mui/material`](https://mui.com/material-ui/) **9.3.1 default light
 npx matwind add button
 ```
 
-Writes `src/components/`, `src/lib/`, and `src/material.css` into the current project. Import the CSS once. Override with `className`. Dynamic pixels: `style`. Theme: `--md-*`.
+Writes `src/components/`, `src/lib/`, and `src/material.css` into the current project. Import the CSS once. Override with `className` (`cn` uses `tailwind-merge`, so a later utility wins: `className="px-2"` replaces a built-in `px-4`). Run `npm install tailwind-merge` once. Dynamic pixels: `style`. Theme: `--md-*`.
 
 Agents: `npx matwind mcp` (same add).
 

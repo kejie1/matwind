@@ -1,5 +1,6 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { cn } from "../lib/cn";
+import { useMergeRefs } from "../lib/ref";
 import { RippleLayer, useRipple } from "./ripple";
 
 export type ButtonVariant = "text" | "outlined" | "contained";
@@ -57,32 +58,34 @@ const colorClass: Record<ButtonVariant, Record<ButtonColor, string>> = {
   },
 };
 
-export function Button({
-  variant = "text",
-  color = "primary",
-  size = "medium",
-  fullWidth,
-  startIcon,
-  endIcon,
-  className,
-  disabled,
-  children,
-  type = "button",
-  onPointerDown,
-  onPointerUp,
-  onPointerCancel,
-  onKeyDown,
-  onKeyUp,
-  ...rest
-}: Props) {
+export const Button = forwardRef<HTMLButtonElement, Props>(function Button(
+  {
+    variant = "text",
+    color = "primary",
+    size = "medium",
+    fullWidth,
+    startIcon,
+    endIcon,
+    className,
+    disabled,
+    children,
+    type = "button",
+    onPointerDown,
+    onPointerUp,
+    onPointerCancel,
+    onKeyDown,
+    onKeyUp,
+    ...rest
+  },
+  ref,
+) {
   const ripple = useRipple(disabled);
+  const setRef = useMergeRefs(ripple.ref, ref);
   return (
     <button
       {...rest}
       {...ripple.bind}
-      ref={(node) => {
-        ripple.ref.current = node;
-      }}
+      ref={setRef}
       type={type}
       disabled={disabled}
       onPointerDown={(e) => {
@@ -131,4 +134,5 @@ export function Button({
       {endIcon ? <span className="relative z-[1] ml-2 -mr-1 inline-flex text-xl [&>svg]:size-[1em]">{endIcon}</span> : null}
     </button>
   );
-}
+});
+Button.displayName = "Button";

@@ -1,19 +1,17 @@
-import type { HTMLAttributes } from "react";
+import { forwardRef, type HTMLAttributes } from "react";
 import { cn } from "../lib/cn";
 
-export function CircularProgress({
-  size = 40,
-  value,
-  className,
-}: {
-  size?: number;
-  value?: number;
-  className?: string;
-}) {
+type CircularProps = { size?: number; value?: number; className?: string };
+
+export const CircularProgress = forwardRef<HTMLSpanElement, CircularProps>(function CircularProgress(
+  { size = 40, value, className },
+  ref,
+) {
   const determinate = value != null;
   const c = 2 * Math.PI * 20.2;
   return (
     <span
+      ref={ref}
       role="progressbar"
       aria-valuenow={determinate ? Math.round(value) : undefined}
       className={cn("inline-flex text-[var(--md-primary)]", className)}
@@ -34,48 +32,49 @@ export function CircularProgress({
       </svg>
     </span>
   );
-}
+});
+CircularProgress.displayName = "CircularProgress";
 
-export function LinearProgress({
-  value,
-  className,
-  ...rest
-}: HTMLAttributes<HTMLDivElement> & { value?: number }) {
-  const determinate = value != null;
-  return (
-    <div
-      {...rest}
-      role="progressbar"
-      aria-valuenow={determinate ? Math.round(value) : undefined}
-      className={cn("relative h-1 overflow-hidden rounded bg-[color-mix(in_srgb,var(--md-primary)_24%,transparent)]", className)}
-    >
-      {determinate ? (
-        <span
-          className="absolute inset-y-0 left-0 bg-[var(--md-primary)] transition-[width] duration-[var(--md-duration-short)] ease-[var(--md-ease)]"
-          style={{ width: `${value}%` }}
-        />
-      ) : (
-        <span className="md-lin absolute inset-y-0 bg-[var(--md-primary)]" />
-      )}
-    </div>
-  );
-}
+export const LinearProgress = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement> & { value?: number }>(
+  function LinearProgress({ value, className, ...rest }, ref) {
+    const determinate = value != null;
+    return (
+      <div
+        {...rest}
+        ref={ref}
+        role="progressbar"
+        aria-valuenow={determinate ? Math.round(value) : undefined}
+        className={cn("relative h-1 overflow-hidden rounded bg-[color-mix(in_srgb,var(--md-primary)_24%,transparent)]", className)}
+      >
+        {determinate ? (
+          <span
+            className="absolute inset-y-0 left-0 bg-[var(--md-primary)] transition-[width] duration-[var(--md-duration-short)] ease-[var(--md-ease)]"
+            style={{ width: `${value}%` }}
+          />
+        ) : (
+          <span className="md-lin absolute inset-y-0 bg-[var(--md-primary)]" />
+        )}
+      </div>
+    );
+  },
+);
+LinearProgress.displayName = "LinearProgress";
 
-export function Skeleton({
-  variant = "text",
-  className,
-  ...rest
-}: HTMLAttributes<HTMLSpanElement> & { variant?: "text" | "circular" | "rectangular" }) {
-  return (
-    <span
-      {...rest}
-      className={cn(
-        "md-skel",
-        variant === "text" && "h-[1.2em] w-full rounded-[var(--md-radius)]",
-        variant === "circular" && "rounded-full",
-        variant === "rectangular" && "rounded-[var(--md-radius)]",
-        className,
-      )}
-    />
-  );
-}
+export const Skeleton = forwardRef<HTMLSpanElement, HTMLAttributes<HTMLSpanElement> & { variant?: "text" | "circular" | "rectangular" }>(
+  function Skeleton({ variant = "text", className, ...rest }, ref) {
+    return (
+      <span
+        {...rest}
+        ref={ref}
+        className={cn(
+          "md-skel",
+          variant === "text" && "h-[1.2em] w-full rounded-[var(--md-radius)]",
+          variant === "circular" && "rounded-full",
+          variant === "rectangular" && "rounded-[var(--md-radius)]",
+          className,
+        )}
+      />
+    );
+  },
+);
+Skeleton.displayName = "Skeleton";

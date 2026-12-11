@@ -1,14 +1,12 @@
-import type { HTMLAttributes } from "react";
+import { forwardRef, type HTMLAttributes } from "react";
 import { cn } from "../lib/cn";
 
-export function ButtonGroup({
-  variant = "outlined",
-  className,
-  ...rest
-}: HTMLAttributes<HTMLDivElement> & { variant?: "contained" | "outlined" | "text" }) {
-  return (
-    <div
-      {...rest}
+export const ButtonGroup = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement> & { variant?: "contained" | "outlined" | "text" }>(
+  function ButtonGroup({ variant = "outlined", className, ...rest }, ref) {
+    return (
+      <div
+        {...rest}
+        ref={ref}
       role="group"
       className={cn(
         "inline-flex",
@@ -17,8 +15,10 @@ export function ButtonGroup({
           "rounded-[var(--md-radius)] shadow-[var(--md-elev-2)] [&>button]:shadow-none [&>button]:hover:shadow-none [&>button]:active:shadow-none [&>button:not(:last-child)]:border-r [&>button:not(:last-child)]:border-[rgba(255,255,255,0.32)]",
         variant === "outlined" && "[&>button]:-ml-px [&>button:first-child]:ml-0",
         variant === "text" && "[&>button]:-ml-px [&>button:first-child]:ml-0",
-        className,
-      )}
-    />
-  );
-}
+          className,
+        )}
+      />
+    );
+  },
+);
+ButtonGroup.displayName = "ButtonGroup";

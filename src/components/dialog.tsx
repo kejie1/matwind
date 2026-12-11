@@ -1,35 +1,57 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { forwardRef, useEffect, useRef, type ReactNode } from "react";
 import { cn } from "../lib/cn";
+import { useMergeRefs } from "../lib/ref";
 
-export function DialogTitle({ children }: { children: ReactNode }) {
-  return <h2 className="m-0 px-6 pb-0 pt-4 text-xl font-medium leading-[1.6] tracking-[0.0075em]">{children}</h2>;
-}
+export const DialogTitle = forwardRef<HTMLHeadingElement, { children: ReactNode }>(function DialogTitle({ children }, ref) {
+  return (
+    <h2 ref={ref} className="m-0 px-6 pb-0 pt-4 text-xl font-medium leading-[1.6] tracking-[0.0075em]">
+      {children}
+    </h2>
+  );
+});
+DialogTitle.displayName = "DialogTitle";
 
-export function DialogContent({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("px-6 py-5 text-[1rem] leading-[1.5] tracking-[0.00938em] text-[var(--md-text-secondary)]", className)}>{children}</div>;
-}
+export const DialogContent = forwardRef<HTMLDivElement, { children: ReactNode; className?: string }>(function DialogContent(
+  { children, className },
+  ref,
+) {
+  return (
+    <div ref={ref} className={cn("px-6 py-5 text-[1rem] leading-[1.5] tracking-[0.00938em] text-[var(--md-text-secondary)]", className)}>
+      {children}
+    </div>
+  );
+});
+DialogContent.displayName = "DialogContent";
 
-export function DialogActions({ children }: { children: ReactNode }) {
-  return <div className="flex justify-end gap-2 px-2 py-2">{children}</div>;
-}
+export const DialogActions = forwardRef<HTMLDivElement, { children: ReactNode }>(function DialogActions({ children }, ref) {
+  return (
+    <div ref={ref} className="flex justify-end gap-2 px-2 py-2">
+      {children}
+    </div>
+  );
+});
+DialogActions.displayName = "DialogActions";
 
-export function DialogContentText({ children }: { children: ReactNode }) {
-  return <p className="m-0 text-base leading-[1.5] tracking-[0.00938em] text-[var(--md-text-secondary)]">{children}</p>;
-}
+export const DialogContentText = forwardRef<HTMLParagraphElement, { children: ReactNode }>(function DialogContentText(
+  { children },
+  ref,
+) {
+  return (
+    <p ref={ref} className="m-0 text-base leading-[1.5] tracking-[0.00938em] text-[var(--md-text-secondary)]">
+      {children}
+    </p>
+  );
+});
+DialogContentText.displayName = "DialogContentText";
 
-export function Dialog({
-  open,
-  onClose,
-  children,
-}: {
-  open: boolean;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
+type DialogProps = { open: boolean; onClose: () => void; children: ReactNode };
+
+export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(function Dialog({ open, onClose, children }, ref) {
+  const local = useRef<HTMLDialogElement>(null);
+  const setRef = useMergeRefs(local, ref);
 
   useEffect(() => {
-    const el = ref.current;
+    const el = local.current;
     if (!el) return;
     if (open && !el.open) el.showModal();
     if (!open && el.open) el.close();
@@ -37,11 +59,11 @@ export function Dialog({
 
   return (
     <dialog
-      ref={ref}
+      ref={setRef}
       className="md-dialog"
       onClose={onClose}
       onClick={(e) => {
-        if (e.target === ref.current) onClose();
+        if (e.target === local.current) onClose();
       }}
     >
       <div className="md-dialog-paper" onClick={(e) => e.stopPropagation()}>
@@ -49,4 +71,5 @@ export function Dialog({
       </div>
     </dialog>
   );
-}
+});
+Dialog.displayName = "Dialog";

@@ -1,25 +1,23 @@
-import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
+import { Children, cloneElement, forwardRef, isValidElement, type ReactElement, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 import { Fab } from "./fab";
 import { Tooltip } from "./tooltip";
 
-export function SpeedDial({
-  open,
-  onOpen,
-  onClose,
-  icon,
-  children,
-  className,
-}: {
+type DialProps = {
   open: boolean;
   onOpen: () => void;
   onClose: () => void;
   icon: ReactNode;
   children: ReactNode;
   className?: string;
-}) {
+};
+
+export const SpeedDial = forwardRef<HTMLDivElement, DialProps>(function SpeedDial(
+  { open, onOpen, onClose, icon, children, className },
+  ref,
+) {
   return (
-    <div className={cn("relative inline-flex flex-col items-center", className)}>
+    <div ref={ref} className={cn("relative inline-flex flex-col items-center", className)}>
       <div className={cn("flex flex-col items-center pb-2", !open && "invisible pointer-events-none")}>
         {Children.map(children, (child) =>
           isValidElement(child) ? cloneElement(child as ReactElement<{ open?: boolean }>, { open }) : child,
@@ -32,25 +30,28 @@ export function SpeedDial({
       </Fab>
     </div>
   );
-}
+});
+SpeedDial.displayName = "SpeedDial";
 
-export function SpeedDialAction({
-  icon,
-  tooltipTitle,
-  onClick,
-}: {
+type ActionProps = {
   icon: ReactNode;
   tooltipTitle: string;
   onClick?: () => void;
   open?: boolean;
-}) {
+};
+
+export const SpeedDialAction = forwardRef<HTMLButtonElement, ActionProps>(function SpeedDialAction(
+  { icon, tooltipTitle, onClick },
+  ref,
+) {
   return (
     <Tooltip title={tooltipTitle}>
       <span className="my-2">
-        <Fab size="small" color="inherit" aria-label={tooltipTitle} onClick={onClick}>
+        <Fab ref={ref} size="small" color="inherit" aria-label={tooltipTitle} onClick={onClick}>
           {icon}
         </Fab>
       </span>
     </Tooltip>
   );
-}
+});
+SpeedDialAction.displayName = "SpeedDialAction";

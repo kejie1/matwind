@@ -1,16 +1,25 @@
 import {
   Children,
   cloneElement,
+  createContext,
+  forwardRef,
   isValidElement,
+  useContext,
   useEffect,
   useId,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactElement,
   type ReactNode,
 } from "react";
+import { useAnchorBox } from "../lib/anchor";
 import { cn } from "../lib/cn";
+import { itemNodes, onPopupKey } from "../lib/keys";
+import { useMergeRefs } from "../lib/ref";
 import { RippleLayer, useRipple } from "./ripple";
+
+export const MenuItemRole = createContext<"option" | "menuitem">("option");
 
 function CheckIcon() {
   return (
@@ -20,39 +29,48 @@ function CheckIcon() {
   );
 }
 
-export function SelectGroup({ children }: { children: ReactNode }) {
+export const SelectGroup = forwardRef<HTMLLIElement, { children: ReactNode }>(function SelectGroup({ children }, ref) {
   return (
-    <li role="presentation" className="pointer-events-none sticky top-0 z-[1] bg-white px-4 py-2 text-sm font-medium text-[var(--md-primary)]">
+    <li
+      ref={ref}
+      role="presentation"
+      className="pointer-events-none sticky top-0 z-[1] bg-white px-4 py-2 text-sm font-medium text-[var(--md-primary)]"
+    >
       {children}
     </li>
   );
-}
+});
+SelectGroup.displayName = "SelectGroup";
 
-export function MenuItem({
-  value,
-  children,
-  selected,
-  onPick,
-  checkmark,
-}: {
+type ItemProps = {
   value: string;
   children: ReactNode;
   selected?: boolean;
   onPick?: (value: string) => void;
   checkmark?: boolean;
-}) {
+  id?: string;
+};
+
+export const MenuItem = forwardRef<HTMLButtonElement, ItemProps>(function MenuItem(
+  { value, children, selected, onPick, checkmark, id },
+  ref,
+) {
+  const role = useContext(MenuItemRole);
   const ripple = useRipple();
+  const setRef = useMergeRefs(ripple.ref, ref);
   return (
-    <li role="option" aria-selected={selected}>
+    <li role="presentation">
       <button
         type="button"
-        ref={(node) => {
-          ripple.ref.current = node;
-        }}
+        role={role}
+        id={id}
+        aria-selected={role === "option" ? !!selected : undefined}
+        tabIndex={-1}
+        ref={setRef}
         {...ripple.bind}
         className={cn(
           "relative flex min-h-12 w-full items-center overflow-hidden border-0 bg-transparent px-4 text-left text-[1rem] leading-[1.5] tracking-[0.00938em]",
-          "cursor-pointer text-[var(--md-text)] hover:bg-[var(--md-action-hover)]",
+          "cursor-pointer text-[var(--md-text)] hover:bg-[var(--md-action-hover)] md-focus",
           selected && "bg-[rgba(25,118,210,0.08)] text-[var(--md-primary)]",
         )}
         onClick={() => onPick?.(value)}
@@ -63,25 +81,15 @@ export function MenuItem({
       </button>
     </li>
   );
-}
+});
+MenuItem.displayName = "MenuItem";
 
 function itemValue(child: ReactElement): string | undefined {
   const v = (child.props as { value?: unknown }).value;
   return typeof v === "string" ? v : undefined;
 }
 
-export function Select({
-  label,
-  value,
-  onChange,
-  children,
-  fullWidth,
-  disabled,
-  multiple,
-  placeholder,
-  renderValue,
-  checkmark,
-}: {
+type SelectProps = {
   label: string;
   value: string | string[];
   onChange: (value: string | string[]) => void;
@@ -92,11 +100,20 @@ export function Select({
   placeholder?: string;
   renderValue?: (value: string | string[]) => ReactNode;
   checkmark?: boolean;
-}) {
+};
+
+export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select(
+  { label, value, onChange, children, fullWidth, disabled, multiple, placeholder, renderValue, checkmark },
+  ref,
+) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLButtonElement>(null);
+  const setBox = useMergeRefs(box, ref);
   const menu = useRef<HTMLUListElement>(null);
+  const focusIntent = useRef<"selected" | "first" | "last">("selected");
   const id = useId();
+  const listId = `${id}-list`;
+  const place = useAnchorBox(open, open ? box.current : null);
   const selected = Array.isArray(value) ? value : value ? [value] : [];
   const hasValue = selected.length > 0;
   const shrink = open || hasValue || !!placeholder;
@@ -105,9 +122,6 @@ export function Select({
   const items = nodes.filter((c) => itemValue(c) != null) as ReactElement<{
     value: string;
     children: ReactNode;
-    selected?: boolean;
-    onPick?: (value: string) => void;
-    checkmark?: boolean;
   }>[];
   const labels = selected.map((v) => items.find((c) => c.props.value === v)?.props.children).filter(Boolean);
   const shown = renderValue
@@ -116,7 +130,7 @@ export function Select({
       ? multiple
         ? labels.join(", ")
         : labels[0]
-      : placeholder ?? "\u00a0";
+      : (placeholder ?? "\u00a0");
 
   useEffect(() => {
     if (!open) return;
@@ -126,7 +140,9 @@ export function Select({
       setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      setOpen(false);
+      box.current?.focus();
     };
     document.addEventListener("mousedown", onDoc);
     document.addEventListener("keydown", onKey);
@@ -136,7 +152,19 @@ export function Select({
     };
   }, [open]);
 
-  const rect = open ? box.current?.getBoundingClientRect() : undefined;
+  const ready = place != null;
+  useEffect(() => {
+    if (!open || !ready || !menu.current) return;
+    const options = itemNodes(menu.current, "option");
+    const intent = focusIntent.current;
+    const target =
+      intent === "first"
+        ? options[0]
+        : intent === "last"
+          ? options[options.length - 1]
+          : (options.find((el) => el.getAttribute("aria-selected") === "true") ?? options[0]);
+    target?.focus();
+  }, [open, ready]);
 
   const pick = (v: string) => {
     if (multiple) {
@@ -145,6 +173,26 @@ export function Select({
     }
     onChange(v);
     setOpen(false);
+    box.current?.focus();
+  };
+
+  const openWith = (intent: "selected" | "first" | "last") => {
+    focusIntent.current = intent;
+    setOpen(true);
+  };
+
+  const onTriggerKey = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (disabled || open) return;
+    if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      openWith("selected");
+    } else if (e.key === "ArrowUp" || e.key === "End") {
+      e.preventDefault();
+      openWith("last");
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      openWith("first");
+    }
   };
 
   return (
@@ -161,16 +209,22 @@ export function Select({
       </span>
       <button
         type="button"
-        ref={box}
+        ref={setBox}
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-labelledby={`${id}-label`}
-        aria-multiselectable={multiple || undefined}
+        aria-controls={open ? listId : undefined}
+        aria-labelledby={`${id}-label ${id}-value`}
         className="md-field-wrap cursor-pointer border-0 bg-transparent text-left disabled:cursor-default"
-        onClick={() => !disabled && setOpen((o) => !o)}
+        onClick={() => {
+          if (disabled) return;
+          focusIntent.current = "selected";
+          setOpen((o) => !o);
+        }}
+        onKeyDown={onTriggerKey}
       >
         <span
+          id={`${id}-value`}
           className={cn(
             "md-field-input flex min-h-[1.4375em] flex-wrap items-center gap-1 pr-8",
             !hasValue && placeholder && "text-[var(--md-text-secondary)]",
@@ -195,31 +249,45 @@ export function Select({
           </legend>
         </fieldset>
       </button>
-      {open && rect ? (
+      {open && place ? (
         <ul
           ref={menu}
+          id={listId}
           role="listbox"
+          aria-labelledby={`${id}-label`}
+          aria-multiselectable={multiple || undefined}
           className="md-menu"
           style={{
             position: "fixed",
-            top: rect.bottom + 4,
-            left: rect.left,
-            width: rect.width,
+            top: place.bottom + 4,
+            left: place.left,
+            width: place.width,
             zIndex: 1300,
           }}
+          onKeyDown={(e) =>
+            onPopupKey(e, "option", {
+              onEscape: () => {
+                setOpen(false);
+                box.current?.focus();
+              },
+              onTab: () => setOpen(false),
+            })
+          }
         >
           {nodes.map((child, i) => {
             const v = itemValue(child);
             if (v == null) return child;
-            return cloneElement(child as ReactElement<{ selected?: boolean; onPick?: (value: string) => void; checkmark?: boolean }>, {
+            return cloneElement(child as ReactElement<ItemProps>, {
               key: child.key ?? v ?? i,
               selected: selected.includes(v),
               checkmark,
               onPick: pick,
+              id: `${listId}-opt-${v}`,
             });
           })}
         </ul>
       ) : null}
     </div>
   );
-}
+});
+Select.displayName = "Select";
