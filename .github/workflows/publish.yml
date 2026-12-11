@@ -1,0 +1,65 @@
+# 发布 CLI 包（cli/，npm 包名 matwind）到 npm。
+# 认证使用 npm Trusted Publishing（OIDC），不需要 NPM_TOKEN，也不需要两步验证码。
+# 前提：已在 npmjs.com → matwind → Settings → Trusted Publisher 里配置好本仓库和 publish.yml。
+name: Publish to npm
+
+on:
+  push:
+    tags: ['v*'] # 推送 v1.2.3 这样的 tag 时自动发布
+  workflow_dispatch: # 也可以在 Actions 页面手动触发（发布当前分支上 cli/package.json 的版本）
+
+permissions:
+  id-token: write # OIDC 必需：让 npm 信任这个工作流
+  contents: read
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24' # Trusted Publishing 要求 Node >= 22.14.0
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false # 发布构建不使用缓存
+
+      # Trusted Publishing 要求 npm CLI >= 11.5.1
+      - name: Upgrade npm
+        run: |
+          npm install -g npm@latest
+          npm --version
+
+      # 和平时一样先校验：安装、构建、CLI/MCP 检查
+      - run: npm ci
+      - run: npm run build
+      - run: npm run check
+
+      - name: Check version
+        id: version
+        run: |
+          VERSION=$(node -p "require('./cli/package.json').version")
+          echo "cli/package.json version: $VERSION"
+          # tag 触发时，tag（去掉前缀 v）必须和 cli/package.json 的版本一致
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "${GITHUB_REF_NAME#v}" != "$VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match cli/package.json version $VERSION"
+            exit 1
+          fi
+          # npm 上已有这个版本就跳过，不报错
+          PUBLISHED=$(npm view "matwind@$VERSION" version 2>/dev/null || true)
+          if [ "$PUBLISHED" = "$VERSION" ]; then
+            echo "::notice::matwind@$VERSION is already on npm, skipping publish"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # 走 OIDC 认证，provenance（来源证明）会自动生成
+      - name: Publish
+        if: steps.version.outputs.skip != 'true'
+        working-directory: cli
+        run: npm publish --access public
