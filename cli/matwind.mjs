@@ -3,23 +3,81 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-const RAW = "https://raw.githubusercontent.com/kejie1/matwind/main";
+export const VERSION = JSON.parse(fs.readFileSync(new URL("./package.json", import.meta.url), "utf8")).version;
+
+const GITHUB_REPO = "kejie1/matwind";
+
+/** Git ref this CLI copies from. A release tag, so older publishes do not follow main. */
+export function sourceRef(env = process.env) {
+  const ref = typeof env.MATWIND_REF === "string" ? env.MATWIND_REF.trim() : "";
+  return ref || `v${VERSION}`;
+}
+
+export function sourceBase(env = process.env) {
+  return `https://raw.githubusercontent.com/${GITHUB_REPO}/${sourceRef(env)}`;
+}
+
+function missingTagError(ref) {
+  return (
+    `matwind ${VERSION} could not find git tag ${ref} on https://github.com/${GITHUB_REPO}. ` +
+    `Component source is pinned to that tag so this CLI does not follow main. ` +
+    `Push it before publishing: git tag ${ref} && git push origin ${ref}. ` +
+    `Set MATWIND_ROOT to a local checkout, or MATWIND_REF to a branch or tag that exists.`
+  );
+}
+
 const cache = new Map();
 
 export async function readSrc(rel) {
-  const hit = cache.get(rel);
-  if (hit) return hit;
   const root = process.env.MATWIND_ROOT;
-  let text;
-  if (root) {
-    text = fs.readFileSync(path.join(root, ...rel.split("/")), "utf8");
-  } else {
-    const res = await fetch(`${RAW}/${rel}`);
-    if (!res.ok) throw new Error(`fetch ${rel}: ${res.status}`);
-    text = await res.text();
-  }
-  cache.set(rel, text);
+  const key = root ? `file:${root}:${rel}` : `git:${sourceRef()}:${rel}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const text = root ? fs.readFileSync(path.join(root, ...rel.split("/")), "utf8") : await fetchPinned(rel);
+  cache.set(key, text);
   return text;
+}
+
+async function fetchPinned(rel) {
+  const base = sourceBase();
+  const url = `${base}/${rel}`;
+  const res = await fetchUrl(url, rel);
+  if (res.ok) return await res.text();
+  if (res.status !== 404) {
+    await drain(res);
+    throw new Error(`fetch ${rel}: ${res.status} (${url})`);
+  }
+  await drain(res);
+
+  const ref = sourceRef();
+  const probeUrl = `${base}/package.json`;
+  if (probeUrl !== url) {
+    const probe = await fetchUrl(probeUrl, "package.json");
+    if (probe.ok) {
+      await drain(probe);
+      throw new Error(`fetch ${rel}: 404 (${url})`);
+    }
+    const probeStatus = probe.status;
+    await drain(probe);
+    if (probeStatus !== 404) throw new Error(`fetch ${rel}: 404 (${url}); tag check returned ${probeStatus}`);
+  }
+  throw new Error(missingTagError(ref));
+}
+
+async function fetchUrl(url, rel) {
+  try {
+    return await fetch(url);
+  } catch (err) {
+    throw new Error(`fetch ${rel}: ${err.message ?? err} (${url})`);
+  }
+}
+
+async function drain(res) {
+  try {
+    await res.arrayBuffer();
+  } catch {
+    /* already consumed or closed */
+  }
 }
 
 function parseCatalog(src) {
@@ -112,10 +170,31 @@ export async function add(ids, { cwd = process.cwd(), log = console.log } = {}) 
   return { written, skipped };
 }
 
+// MCP stdio is one JSON-RPC message per line. Content-Length framing is LSP;
+// Cursor and Claude Desktop never send it, so a server that waits for those
+// headers never answers initialize.
+const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05", "2024-10-07"];
+const MAX_MESSAGE = 10 * 1024 * 1024;
+
+function negotiateProtocol(requested) {
+  return typeof requested === "string" && PROTOCOL_VERSIONS.includes(requested) ? requested : PROTOCOL_VERSIONS[0];
+}
+
 function send(msg) {
-  const body = Buffer.from(JSON.stringify(msg));
-  process.stdout.write(`Content-Length: ${body.length}\r\n\r\n`);
-  process.stdout.write(body);
+  process.stdout.write(`${JSON.stringify(msg)}\n`);
+}
+
+function fail(id, code, message) {
+  const error = { code, message };
+  if (id === undefined) send({ jsonrpc: "2.0", error });
+  else send({ jsonrpc: "2.0", id, error });
+}
+
+function requestId(msg) {
+  const id = msg?.id;
+  if (typeof id === "string") return id;
+  if (typeof id === "number" && Number.isInteger(id)) return id;
+  return undefined;
 }
 
 const ADD_TOOL = {
@@ -135,67 +214,101 @@ const ADD_TOOL = {
   },
 };
 
+let initialized = false;
+
 async function onMcp(msg) {
-  if (msg.method === "initialize") {
+  if (!msg || typeof msg !== "object" || Array.isArray(msg)) {
+    fail(undefined, -32600, "Invalid Request");
+    return;
+  }
+  const method = msg.method;
+  const id = requestId(msg);
+  // Notifications (no id), including notifications/initialized and
+  // notifications/cancelled, get no response. A reply desynchronizes the client.
+  if (id === undefined) return;
+  if (method === "initialize") {
+    initialized = true;
     send({
       jsonrpc: "2.0",
-      id: msg.id,
+      id,
       result: {
-        protocolVersion: msg.params?.protocolVersion ?? "2024-11-05",
+        protocolVersion: negotiateProtocol(msg.params?.protocolVersion),
         capabilities: { tools: {} },
-        serverInfo: { name: "matwind", version: "1.3.0" },
+        serverInfo: { name: "matwind", version: VERSION },
+        instructions:
+          "Copy Material 2 component source into this project with the add tool (same as `npx matwind add`). Do not install @mui/material.",
       },
     });
     return;
   }
-  if (msg.method === "notifications/initialized" || msg.method === "notifications/cancelled") return;
-  if (msg.method === "ping") {
-    send({ jsonrpc: "2.0", id: msg.id, result: {} });
+  if (method === "ping") {
+    send({ jsonrpc: "2.0", id, result: {} });
     return;
   }
-  if (msg.method === "tools/list") {
-    send({ jsonrpc: "2.0", id: msg.id, result: { tools: [ADD_TOOL] } });
+  if (!initialized) {
+    fail(id, -32002, "Server not initialized");
     return;
   }
-  if (msg.method === "tools/call" && msg.params?.name === "add") {
-    const raw = msg.params.arguments?.components;
+  if (method === "tools/list") {
+    send({ jsonrpc: "2.0", id, result: { tools: [ADD_TOOL] } });
+    return;
+  }
+  if (method === "tools/call") {
+    if (msg.params?.name !== "add") {
+      fail(id, -32602, `Unknown tool: ${msg.params?.name ?? ""}`);
+      return;
+    }
+    const raw = msg.params?.arguments?.components;
     const names = Array.isArray(raw) ? raw : raw ? [raw] : [];
     try {
       const { written, skipped } = await add(names, { log() {} });
-      send({
-        jsonrpc: "2.0",
-        id: msg.id,
-        result: {
-          content: [{ type: "text", text: [...written.map((f) => `added ${f}`), ...skipped.map((f) => `skip ${f}`)].join("\n") }],
-        },
-      });
+      const text = [
+        ...written.map((f) => `added ${f}`),
+        ...skipped.map((f) => `skip ${f} (exists)`),
+        'import "./src/material.css" from your CSS entry (once).',
+      ].join("\n");
+      send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text }] } });
     } catch (err) {
       send({
         jsonrpc: "2.0",
-        id: msg.id,
+        id,
         result: { content: [{ type: "text", text: String(err.message ?? err) }], isError: true },
       });
     }
     return;
   }
-  if (msg.id != null) {
-    send({ jsonrpc: "2.0", id: msg.id, error: { code: -32601, message: `unknown method ${msg.method}` } });
-  }
+  fail(id, -32601, `Method not found: ${method}`);
 }
 
 export async function mcp() {
   let buf = Buffer.alloc(0);
   for await (const chunk of process.stdin) {
-    buf = Buffer.concat([buf, chunk]);
+    buf = Buffer.concat([buf, Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)]);
+    if (buf.length > MAX_MESSAGE) {
+      process.stderr.write("matwind mcp: message exceeds 10MB\n");
+      return;
+    }
     for (;;) {
-      const split = buf.indexOf("\r\n\r\n");
-      if (split < 0) break;
-      const n = Number(/Content-Length:\s*(\d+)/i.exec(buf.subarray(0, split).toString())?.[1]);
-      const start = split + 4;
-      if (!n || buf.length < start + n) break;
-      const msg = JSON.parse(buf.subarray(start, start + n).toString());
-      buf = buf.subarray(start + n);
-      await onMcp(msg);
+      const nl = buf.indexOf(0x0a);
+      if (nl < 0) break;
+      const line = buf.subarray(0, nl).toString("utf8").replace(/\r$/, "");
+      buf = buf.subarray(nl + 1);
+      if (!line.trim()) continue;
+      let msg;
+      try {
+        msg = JSON.parse(line);
+      } catch {
+        // Omit id. The MCP SDK rejects JSON-RPC errors whose id is null.
+        fail(undefined, -32700, "Parse error");
+        continue;
+      }
+      try {
+        await onMcp(msg);
+      } catch (err) {
+        const id = requestId(msg);
+        if (id !== undefined) fail(id, -32603, String(err.message ?? err));
+        else process.stderr.write(`${err.message ?? err}\n`);
+      }
     }
   }
 }

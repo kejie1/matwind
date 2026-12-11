@@ -12,6 +12,8 @@ Writes `src/components/`, `src/lib/`, and `src/material.css` into the current pr
 
 Agents: `npx matwind mcp` (same add).
 
+`add` copies source from the git tag `v` + the CLI version in `cli/package.json`, not from `main`.
+
 - **Docs:** clone and `npm run dev` (http://localhost:5177/)
 - **Source:** https://github.com/kejie1/matwind
 
