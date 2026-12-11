@@ -1,4 +1,4 @@
-import type { HTMLAttributes } from "react";
+import { forwardRef, type HTMLAttributes } from "react";
 import { cn } from "../lib/cn";
 
 const elev: Record<number, string> = {
@@ -10,15 +10,14 @@ const elev: Record<number, string> = {
   24: "shadow-[var(--md-elev-24)]",
 };
 
-export function Paper({
-  elevation = 1,
-  variant = "elevation",
-  className,
-  ...rest
-}: HTMLAttributes<HTMLDivElement> & { elevation?: 0 | 1 | 2 | 4 | 8 | 24; variant?: "elevation" | "outlined" }) {
+export const Paper = forwardRef<
+  HTMLDivElement,
+  HTMLAttributes<HTMLDivElement> & { elevation?: 0 | 1 | 2 | 4 | 8 | 24; variant?: "elevation" | "outlined" }
+>(function Paper({ elevation = 1, variant = "elevation", className, ...rest }, ref) {
   return (
     <div
       {...rest}
+      ref={ref}
       className={cn(
         "rounded-[var(--md-radius)] bg-white text-[var(--md-text)]",
         variant === "outlined" ? "shadow-none ring-1 ring-[var(--md-divider)]" : elev[elevation],
@@ -26,4 +25,5 @@ export function Paper({
       )}
     />
   );
-}
+});
+Paper.displayName = "Paper";

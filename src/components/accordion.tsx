@@ -1,23 +1,31 @@
-import type { ReactNode } from "react";
+import { forwardRef, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 
-export function AccordionActions({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("flex justify-end gap-2 px-2 pb-2", className)}>{children}</div>;
-}
+export const AccordionActions = forwardRef<HTMLDivElement, { children: ReactNode; className?: string }>(
+  function AccordionActions({ children, className }, ref) {
+    return (
+      <div ref={ref} className={cn("flex justify-end gap-2 px-2 pb-2", className)}>
+        {children}
+      </div>
+    );
+  },
+);
+AccordionActions.displayName = "AccordionActions";
 
-export function Accordion({
-  title,
-  children,
-  defaultOpen,
-  className,
-}: {
+type AccordionProps = {
   title: ReactNode;
   children: ReactNode;
   defaultOpen?: boolean;
   className?: string;
-}) {
+};
+
+export const Accordion = forwardRef<HTMLDetailsElement, AccordionProps>(function Accordion(
+  { title, children, defaultOpen, className },
+  ref,
+) {
   return (
     <details
+      ref={ref}
       className={cn("md-acc border-0 border-b border-solid border-[var(--md-divider)] bg-white", className)}
       open={defaultOpen}
     >
@@ -35,4 +43,5 @@ export function Accordion({
       <div className="px-4 pb-4 text-[0.875rem] leading-[1.43] text-[var(--md-text-secondary)]">{children}</div>
     </details>
   );
-}
+});
+Accordion.displayName = "Accordion";

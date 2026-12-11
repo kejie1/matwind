@@ -1,4 +1,4 @@
-import { createElement, type HTMLAttributes, type ReactNode } from "react";
+import { createElement, forwardRef, type HTMLAttributes, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 
 export type TypographyVariant =
@@ -48,25 +48,23 @@ const tag: Record<TypographyVariant, string> = {
   overline: "span",
 };
 
-export function Typography({
-  variant = "body1",
-  component,
-  gutterBottom,
-  color,
-  className,
-  children,
-  ...rest
-}: HTMLAttributes<HTMLElement> & {
+type Props = HTMLAttributes<HTMLElement> & {
   variant?: TypographyVariant;
   component?: string;
   gutterBottom?: boolean;
   color?: "primary" | "secondary" | "error" | "inherit";
   children?: ReactNode;
-}) {
+};
+
+export const Typography = forwardRef<HTMLElement, Props>(function Typography(
+  { variant = "body1", component, gutterBottom, color, className, children, ...rest },
+  ref,
+) {
   return createElement(
     component ?? tag[variant],
     {
       ...rest,
+      ref,
       className: cn(
         "m-0",
         skin[variant],
@@ -79,4 +77,5 @@ export function Typography({
     },
     children,
   );
-}
+});
+Typography.displayName = "Typography";

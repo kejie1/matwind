@@ -1,26 +1,25 @@
-import { useState } from "react";
+import { forwardRef, useState } from "react";
 import { cn } from "../lib/cn";
 
-export function Rating({
-  value,
-  onChange,
-  max = 5,
-  readOnly,
-  size = "medium",
-  className,
-}: {
+type Props = {
   value: number;
   onChange?: (value: number) => void;
   max?: number;
   readOnly?: boolean;
   size?: "small" | "medium" | "large";
   className?: string;
-}) {
+};
+
+export const Rating = forwardRef<HTMLSpanElement, Props>(function Rating(
+  { value, onChange, max = 5, readOnly, size = "medium", className },
+  ref,
+) {
   const [hover, setHover] = useState(0);
   const shown = hover || value;
   const px = size === "small" ? 18 : size === "large" ? 30 : 24;
   return (
     <span
+      ref={ref}
       role="radiogroup"
       className={cn("inline-flex text-[var(--md-rating)]", readOnly && "pointer-events-none", className)}
       onMouseLeave={() => setHover(0)}
@@ -47,4 +46,5 @@ export function Rating({
       })}
     </span>
   );
-}
+});
+Rating.displayName = "Rating";

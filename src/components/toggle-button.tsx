@@ -1,42 +1,35 @@
-import { createContext, useContext, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { createContext, forwardRef, useContext, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { cn } from "../lib/cn";
+import { useMergeRefs } from "../lib/ref";
 import { RippleLayer, useRipple } from "./ripple";
 
 const Ctx = createContext<{ value: string; set: (v: string) => void } | null>(null);
 
-export function ToggleButtonGroup({
-  value,
-  onChange,
-  children,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  children: ReactNode;
-}) {
+export const ToggleButtonGroup = forwardRef<
+  HTMLDivElement,
+  { value: string; onChange: (value: string) => void; children: ReactNode }
+>(function ToggleButtonGroup({ value, onChange, children }, ref) {
   return (
     <Ctx.Provider value={{ value, set: onChange }}>
-      <div role="group" className="inline-flex overflow-hidden rounded-[var(--md-radius)]">
+      <div ref={ref} role="group" className="inline-flex overflow-hidden rounded-[var(--md-radius)]">
         {children}
       </div>
     </Ctx.Provider>
   );
-}
+});
+ToggleButtonGroup.displayName = "ToggleButtonGroup";
 
-export function ToggleButton({
-  value,
-  children,
-  className,
-  disabled,
-  onPointerDown,
-  onPointerUp,
-  onPointerCancel,
-  onKeyDown,
-  onKeyUp,
-  ...rest
-}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "value" | "onChange"> & { value: string }) {
+export const ToggleButton = forwardRef<
+  HTMLButtonElement,
+  Omit<ButtonHTMLAttributes<HTMLButtonElement>, "value" | "onChange"> & { value: string }
+>(function ToggleButton(
+  { value, children, className, disabled, onPointerDown, onPointerUp, onPointerCancel, onKeyDown, onKeyUp, ...rest },
+  ref,
+) {
   const g = useContext(Ctx);
   const selected = g?.value === value;
   const ripple = useRipple(disabled);
+  const setRef = useMergeRefs(ripple.ref, ref);
   return (
     <button
       {...rest}
@@ -44,9 +37,7 @@ export function ToggleButton({
       value={value}
       aria-pressed={selected}
       disabled={disabled}
-      ref={(node) => {
-        ripple.ref.current = node;
-      }}
+      ref={setRef}
       onPointerDown={(e) => {
         ripple.bind.onPointerDown(e);
         onPointerDown?.(e);
@@ -80,4 +71,5 @@ export function ToggleButton({
       <span className="relative z-[1]">{children}</span>
     </button>
   );
-}
+});
+ToggleButton.displayName = "ToggleButton";

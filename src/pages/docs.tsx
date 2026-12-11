@@ -166,7 +166,8 @@ export function InstallPage() {
           在你的项目根目录执行。会把该组件和它的相对依赖写进 <code className="font-mono text-[13px]">src/components/</code>、
           <code className="font-mono text-[13px]">src/lib/</code>，并在还没有的时候写入{" "}
           <code className="font-mono text-[13px]">src/material.css</code>。不会安装 <code className="font-mono text-[13px]">@mui/*</code>
-          。入口 CSS 里 <code className="font-mono text-[13px]">@import "./src/material.css"</code> 一次即可。
+          。入口 CSS 里 <code className="font-mono text-[13px]">@import "./src/material.css"</code> 一次，并执行一次{" "}
+          <code className="font-mono text-[13px]">npm install tailwind-merge</code>。CLI 写完会再提醒这两句。
         </P>
       ) : (
         <P>
@@ -174,11 +175,13 @@ export function InstallPage() {
           <code className="font-mono text-[13px]">src/components/</code> and <code className="font-mono text-[13px]">src/lib/</code>,
           and writes <code className="font-mono text-[13px]">src/material.css</code> if missing. It does not install{" "}
           <code className="font-mono text-[13px]">@mui/*</code>. Import the CSS once:{" "}
-          <code className="font-mono text-[13px]">@import "./src/material.css"</code>.
+          <code className="font-mono text-[13px]">@import "./src/material.css"</code>, and run{" "}
+          <code className="font-mono text-[13px]">npm install tailwind-merge</code> once. The CLI prints both reminders.
         </P>
       )}
       <div className="mt-4">
-        <Code label="terminal">{`npx matwind add button
+        <Code label="terminal">{`npm install tailwind-merge
+npx matwind add button
 npx matwind add button dialog`}</Code>
       </div>
       {lang === "zh" ? (
@@ -239,13 +242,19 @@ npx matwind add button dialog`}</Code>
         <P>
           几乎所有组件都依赖这三份：<code className="font-mono text-[13px]">cn.ts</code>、
           <code className="font-mono text-[13px]">ripple.ts</code>、
-          <code className="font-mono text-[13px]">ripple.tsx</code>。不要再加 class 工具库或 ripple 封装，拷过就复用。
+          <code className="font-mono text-[13px]">ripple.tsx</code>。<code className="font-mono text-[13px]">cn.ts</code>{" "}
+          会 import <code className="font-mono text-[13px]">tailwind-merge</code>，所以要先{" "}
+          <code className="font-mono text-[13px]">npm install tailwind-merge</code>
+          。后写的工具类覆盖先写的。ripple 拷过就复用，不必再包一层。
         </P>
       ) : (
         <P>
           Almost every component depends on these three: <code className="font-mono text-[13px]">cn.ts</code>,{" "}
-          <code className="font-mono text-[13px]">ripple.ts</code>, <code className="font-mono text-[13px]">ripple.tsx</code>.
-          Don't add another class helper or ripple wrapper — copy once and reuse.
+          <code className="font-mono text-[13px]">ripple.ts</code>, <code className="font-mono text-[13px]">ripple.tsx</code>.{" "}
+          <code className="font-mono text-[13px]">cn.ts</code> imports{" "}
+          <code className="font-mono text-[13px]">tailwind-merge</code>, so run{" "}
+          <code className="font-mono text-[13px]">npm install tailwind-merge</code> once. A later utility overrides an earlier
+          one. Copy ripple once and reuse it.
         </P>
       )}
       <div className="mt-3">
@@ -426,8 +435,8 @@ export function SaveBar() {
       <H2>className {t("和", "and")} style</H2>
       <P>
         {t(
-          "每个组件都把 className 拼到根节点上。静态外观用 Tailwind / 你的 class；运行时才知道的像素用 style。",
-          "Every component merges className onto the root. Static looks use Tailwind / your classes; pixels you only know at runtime use style.",
+          "className 交给 cn()，里面用 tailwind-merge：后写的工具类覆盖先写的。组件自带 px-4 时，className=\"px-2\" 会生效。运行时才知道的像素用 style。ref 挂在主要的 DOM 节点上：TextField、Checkbox、Switch、Radio、Slider、NativeSelect 的 ref 是输入控件，可以交给 react-hook-form 的 register。",
+          "className goes through cn(), which uses tailwind-merge: a later utility overrides an earlier one, so className=\"px-2\" replaces a built-in px-4. Pixels you only know at runtime use style. ref points at the main DOM node. For TextField, Checkbox, Switch, Radio, Slider, and NativeSelect that node is the form control, so react-hook-form register can use it.",
         )}
       </P>
       <div className="mt-4">
@@ -464,8 +473,8 @@ export function SaveBar() {
       <H2>{t("受控组件", "Controlled components")}</H2>
       <P>
         {t(
-          "表单类组件跟 React 常规受控写法一样：你持有 state，通过 value / checked + onChange 传进去。Demo 里的例子就是你该抄的用法，不要在组件文件里加全局 store。",
-          "Form components are normal React controlled inputs: you own state and pass value / checked + onChange. Copy the demo. Don't add a global store inside the component file.",
+          "表单类组件跟 React 常规受控写法一样：你持有 state，通过 value / checked + onChange 传进去。Checkbox 和 Switch 的 onChange 收到的是输入框的 change 事件，读 event.target.checked。Tabs 用方向键、Home、End 切换；面板用 TabPanel，和当前标签通过 aria-controls 相连。Select 和 Menu 打开后用方向键、Home、End、Enter，Esc 关闭并还回焦点。",
+          "Form components are normal React controlled inputs: you own state and pass value / checked + onChange. Checkbox and Switch onChange receives the input change event; read event.target.checked. Tabs move with the arrow keys, Home, and End. Put TabPanel inside Tabs to link the panel with aria-controls. Select and Menu use the arrow keys, Home, End, and Enter while open; Esc closes and returns focus.",
         )}
       </P>
       <div className="mt-4">

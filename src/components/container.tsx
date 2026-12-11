@@ -1,4 +1,4 @@
-import type { HTMLAttributes } from "react";
+import { forwardRef, type HTMLAttributes } from "react";
 import { cn } from "../lib/cn";
 
 const max: Record<string, string> = {
@@ -9,18 +9,17 @@ const max: Record<string, string> = {
   xl: "max-w-[1536px]",
 };
 
-export function Container({
-  maxWidth = "lg",
-  disableGutters,
-  className,
-  ...rest
-}: HTMLAttributes<HTMLDivElement> & {
-  maxWidth?: "xs" | "sm" | "md" | "lg" | "xl" | false;
-  disableGutters?: boolean;
-}) {
+export const Container = forwardRef<
+  HTMLDivElement,
+  HTMLAttributes<HTMLDivElement> & {
+    maxWidth?: "xs" | "sm" | "md" | "lg" | "xl" | false;
+    disableGutters?: boolean;
+  }
+>(function Container({ maxWidth = "lg", disableGutters, className, ...rest }, ref) {
   return (
     <div
       {...rest}
+      ref={ref}
       className={cn(
         "mx-auto w-full box-border",
         maxWidth !== false && max[maxWidth],
@@ -29,4 +28,5 @@ export function Container({
       )}
     />
   );
-}
+});
+Container.displayName = "Container";

@@ -1,21 +1,15 @@
-import { useState, type InputHTMLAttributes } from "react";
+import { forwardRef, useState, type InputHTMLAttributes } from "react";
 import { cn } from "../lib/cn";
 import { RippleLayer, useRipple } from "./ripple";
 
-type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "size" | "onChange"> & {
+type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
   size?: "medium" | "small";
-  onChange?: (e: { target: { checked: boolean } }) => void;
 };
 
-export function Switch({
-  checked,
-  defaultChecked,
-  disabled,
-  size = "medium",
-  className,
-  onChange,
-  ...rest
-}: Props) {
+export const Switch = forwardRef<HTMLInputElement, Props>(function Switch(
+  { checked, defaultChecked, disabled, size = "medium", className, onChange, ...rest },
+  ref,
+) {
   const ripple = useRipple(disabled);
   const [inner, setInner] = useState(!!defaultChecked);
   const on = checked ?? inner;
@@ -30,9 +24,7 @@ export function Switch({
       )}
     >
       <span
-        ref={(node) => {
-          ripple.ref.current = node;
-        }}
+        ref={ripple.ref}
         className={cn(
           "absolute z-[1] inline-flex items-center justify-center overflow-hidden rounded-full",
           "transition-transform duration-[var(--md-duration-shortest)] ease-[var(--md-ease)]",
@@ -60,6 +52,7 @@ export function Switch({
       />
       <input
         {...rest}
+        ref={ref}
         type="checkbox"
         role="switch"
         checked={checked}
@@ -74,9 +67,10 @@ export function Switch({
         onKeyUp={ripple.bind.onKeyUp}
         onChange={(e) => {
           if (checked === undefined) setInner(e.target.checked);
-          onChange?.({ target: { checked: e.target.checked } });
+          onChange?.(e);
         }}
       />
     </span>
   );
-}
+});
+Switch.displayName = "Switch";

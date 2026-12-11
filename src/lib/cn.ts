@@ -1,3 +1,6 @@
+// Later utilities override earlier ones. Copied projects need: npm install tailwind-merge
+import { twMerge } from "tailwind-merge";
+
 export function cn(...parts: Array<string | false | null | undefined>) {
-  return parts.filter(Boolean).join(" ");
+  return twMerge(parts);
 }

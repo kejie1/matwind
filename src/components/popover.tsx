@@ -1,36 +1,39 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { forwardRef, useEffect, useRef, type ReactNode } from "react";
+import { useAnchorBox } from "../lib/anchor";
 import { cn } from "../lib/cn";
+import { useMergeRefs } from "../lib/ref";
 
-export function ClickAwayListener({
-  onClickAway,
-  children,
-}: {
-  onClickAway: () => void;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
+type AwayProps = { onClickAway: () => void; children: ReactNode };
+
+export const ClickAwayListener = forwardRef<HTMLDivElement, AwayProps>(function ClickAwayListener(
+  { onClickAway, children },
+  ref,
+) {
+  const local = useRef<HTMLDivElement>(null);
+  const setRef = useMergeRefs(local, ref);
   useEffect(() => {
     const onDoc = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) onClickAway();
+      if (!local.current?.contains(e.target as Node)) onClickAway();
     };
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
   }, [onClickAway]);
-  return <div ref={ref}>{children}</div>;
-}
+  return <div ref={setRef}>{children}</div>;
+});
+ClickAwayListener.displayName = "ClickAwayListener";
 
-export function Popover({
-  open,
-  onClose,
-  anchor,
-  children,
-}: {
+type PopoverProps = {
   open: boolean;
   onClose: () => void;
   anchor: HTMLElement | null;
   children: ReactNode;
-}) {
+};
+
+export const Popover = forwardRef<HTMLDivElement, PopoverProps>(function Popover({ open, onClose, anchor, children }, ref) {
   const box = useRef<HTMLDivElement>(null);
+  const setBox = useMergeRefs(box, ref);
+  const place = useAnchorBox(open, open ? anchor : null);
+
   useEffect(() => {
     if (!open) return;
     const onDoc = (e: MouseEvent) => {
@@ -49,15 +52,15 @@ export function Popover({
     };
   }, [open, onClose, anchor]);
 
-  if (!open || !anchor) return null;
-  const r = anchor.getBoundingClientRect();
+  if (!open || !anchor || !place) return null;
   return (
     <div
-      ref={box}
+      ref={setBox}
       className={cn("rounded-[var(--md-radius)] bg-white shadow-[var(--md-elev-8)]")}
-      style={{ position: "fixed", top: r.bottom + 8, left: r.left, zIndex: 1300 }}
+      style={{ position: "fixed", top: place.bottom + 8, left: place.left, zIndex: 1300 }}
     >
       {children}
     </div>
   );
-}
+});
+Popover.displayName = "Popover";

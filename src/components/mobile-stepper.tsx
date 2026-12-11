@@ -1,24 +1,22 @@
-import type { ReactNode } from "react";
+import { forwardRef, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 import { LinearProgress } from "./progress";
 
-export function MobileStepper({
-  steps,
-  activeStep,
-  variant = "dots",
-  nextButton,
-  backButton,
-  className,
-}: {
+type Props = {
   steps: number;
   activeStep: number;
   variant?: "dots" | "text" | "progress";
   nextButton: ReactNode;
   backButton: ReactNode;
   className?: string;
-}) {
+};
+
+export const MobileStepper = forwardRef<HTMLDivElement, Props>(function MobileStepper(
+  { steps, activeStep, variant = "dots", nextButton, backButton, className },
+  ref,
+) {
   return (
-    <div className={cn("flex items-center justify-between bg-[#fafafa] p-2", className)}>
+    <div ref={ref} className={cn("flex items-center justify-between bg-[#fafafa] p-2", className)}>
       {backButton}
       {variant === "text" ? (
         <span className="text-sm text-[var(--md-text-secondary)]">
@@ -43,4 +41,5 @@ export function MobileStepper({
       {nextButton}
     </div>
   );
-}
+});
+MobileStepper.displayName = "MobileStepper";

@@ -1,21 +1,20 @@
-import type { SVGAttributes, ReactNode } from "react";
+import { forwardRef, type ReactNode, type SVGAttributes } from "react";
 import { cn } from "../lib/cn";
 
-export function SvgIcon({
-  color = "inherit",
-  fontSize = "medium",
-  viewBox = "0 0 24 24",
-  className,
-  children,
-  ...rest
-}: SVGAttributes<SVGSVGElement> & {
+type Props = SVGAttributes<SVGSVGElement> & {
   color?: "inherit" | "primary" | "secondary" | "error" | "action" | "disabled";
   fontSize?: "inherit" | "small" | "medium" | "large";
   children?: ReactNode;
-}) {
+};
+
+export const SvgIcon = forwardRef<SVGSVGElement, Props>(function SvgIcon(
+  { color = "inherit", fontSize = "medium", viewBox = "0 0 24 24", className, children, ...rest },
+  ref,
+) {
   return (
     <svg
       {...rest}
+      ref={ref}
       viewBox={viewBox}
       aria-hidden
       className={cn(
@@ -34,4 +33,5 @@ export function SvgIcon({
       {children}
     </svg>
   );
-}
+});
+SvgIcon.displayName = "SvgIcon";

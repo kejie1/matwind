@@ -1,4 +1,6 @@
+import { forwardRef } from "react";
 import { cn } from "../lib/cn";
+import { useMergeRefs } from "../lib/ref";
 import { RippleLayer, useRipple } from "./ripple";
 
 function PageBtn({
@@ -15,15 +17,14 @@ function PageBtn({
   ariaLabel?: string;
 }) {
   const ripple = useRipple(disabled);
+  const setRef = useMergeRefs(ripple.ref);
   return (
     <button
       type="button"
       aria-label={ariaLabel}
       aria-current={selected ? "page" : undefined}
       disabled={disabled}
-      ref={(node) => {
-        ripple.ref.current = node;
-      }}
+      ref={setRef}
       {...ripple.bind}
       onClick={onClick}
       className={cn(
@@ -39,18 +40,16 @@ function PageBtn({
   );
 }
 
-export function Pagination({
-  count,
-  page,
-  onChange,
-}: {
+type PaginationProps = {
   count: number;
   page: number;
   onChange: (page: number) => void;
-}) {
+};
+
+export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagination({ count, page, onChange }, ref) {
   const pages = Array.from({ length: count }, (_, i) => i + 1);
   return (
-    <nav className="inline-flex items-center gap-1.5">
+    <nav ref={ref} className="inline-flex items-center gap-1.5">
       <PageBtn ariaLabel="Go to previous page" disabled={page <= 1} onClick={() => onChange(page - 1)}>
         ‹
       </PageBtn>
@@ -64,4 +63,5 @@ export function Pagination({
       </PageBtn>
     </nav>
   );
-}
+});
+Pagination.displayName = "Pagination";

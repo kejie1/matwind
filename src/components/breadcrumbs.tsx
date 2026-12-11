@@ -1,10 +1,13 @@
-import type { ReactNode } from "react";
+import { forwardRef, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 
-export function Breadcrumbs({ children, className }: { children: ReactNode; className?: string }) {
+export const Breadcrumbs = forwardRef<HTMLElement, { children: ReactNode; className?: string }>(function Breadcrumbs(
+  { children, className },
+  ref,
+) {
   const items = Array.isArray(children) ? children : [children];
   return (
-    <nav aria-label="breadcrumb" className={cn("text-sm text-[var(--md-text-secondary)]", className)}>
+    <nav ref={ref} aria-label="breadcrumb" className={cn("text-sm text-[var(--md-text-secondary)]", className)}>
       <ol className="m-0 flex list-none flex-wrap items-center p-0">
         {items.map((child, i) => (
           <li key={i} className="inline-flex items-center">
@@ -19,20 +22,17 @@ export function Breadcrumbs({ children, className }: { children: ReactNode; clas
       </ol>
     </nav>
   );
-}
+});
+Breadcrumbs.displayName = "Breadcrumbs";
 
-export function Link({
-  href = "#",
-  children,
-  className,
-}: {
-  href?: string;
-  children: ReactNode;
-  className?: string;
-}) {
+export const Link = forwardRef<HTMLAnchorElement, { href?: string; children: ReactNode; className?: string }>(function Link(
+  { href = "#", children, className },
+  ref,
+) {
   return (
-    <a href={href} className={cn("text-[var(--md-primary)] no-underline hover:underline", className)}>
+    <a ref={ref} href={href} className={cn("text-[var(--md-primary)] no-underline hover:underline", className)}>
       {children}
     </a>
   );
-}
+});
+Link.displayName = "Link";

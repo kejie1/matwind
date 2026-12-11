@@ -1,52 +1,71 @@
-import type { ButtonHTMLAttributes, HTMLAttributes, LiHTMLAttributes, ReactNode } from "react";
+import { forwardRef, type ButtonHTMLAttributes, type HTMLAttributes, type LiHTMLAttributes, type ReactNode } from "react";
 import { cn } from "../lib/cn";
+import { useMergeRefs } from "../lib/ref";
 import { RippleLayer, useRipple } from "./ripple";
 
-export function List({ children, className, ...rest }: HTMLAttributes<HTMLUListElement>) {
+export const List = forwardRef<HTMLUListElement, HTMLAttributes<HTMLUListElement>>(function List(
+  { children, className, ...rest },
+  ref,
+) {
   return (
-    <ul {...rest} className={cn("m-0 list-none p-0", className)}>
+    <ul {...rest} ref={ref} className={cn("m-0 list-none p-0", className)}>
       {children}
     </ul>
   );
-}
+});
+List.displayName = "List";
 
-export function ListItem({ children, className, ...rest }: LiHTMLAttributes<HTMLLIElement>) {
+export const ListItem = forwardRef<HTMLLIElement, LiHTMLAttributes<HTMLLIElement>>(function ListItem(
+  { children, className, ...rest },
+  ref,
+) {
   return (
-    <li {...rest} className={cn("flex min-h-12 items-center gap-4 px-4 py-2", className)}>
+    <li {...rest} ref={ref} className={cn("flex min-h-12 items-center gap-4 px-4 py-2", className)}>
       {children}
     </li>
   );
-}
+});
+ListItem.displayName = "ListItem";
 
-export function ListItemIcon({ children, className }: { children: ReactNode; className?: string }) {
+export const ListItemIcon = forwardRef<HTMLSpanElement, { children: ReactNode; className?: string }>(function ListItemIcon(
+  { children, className },
+  ref,
+) {
   return (
-    <span className={cn("inline-flex min-w-14 shrink-0 text-[var(--md-action-active)] [&>svg]:size-6", className)}>
+    <span ref={ref} className={cn("inline-flex min-w-14 shrink-0 text-[var(--md-action-active)] [&>svg]:size-6", className)}>
       {children}
     </span>
   );
-}
+});
+ListItemIcon.displayName = "ListItemIcon";
 
-export function ListItemAvatar({ children }: { children: ReactNode }) {
-  return <span className="mr-0 min-w-14 shrink-0">{children}</span>;
-}
-
-export function ListSubheader({ children, className }: { children: ReactNode; className?: string }) {
+export const ListItemAvatar = forwardRef<HTMLSpanElement, { children: ReactNode }>(function ListItemAvatar({ children }, ref) {
   return (
-    <li className={cn("sticky top-0 z-[1] bg-white px-4 py-2 text-sm font-medium text-[var(--md-primary)]", className)}>
+    <span ref={ref} className="mr-0 min-w-14 shrink-0">
+      {children}
+    </span>
+  );
+});
+ListItemAvatar.displayName = "ListItemAvatar";
+
+export const ListSubheader = forwardRef<HTMLLIElement, { children: ReactNode; className?: string }>(function ListSubheader(
+  { children, className },
+  ref,
+) {
+  return (
+    <li ref={ref} className={cn("sticky top-0 z-[1] bg-white px-4 py-2 text-sm font-medium text-[var(--md-primary)]", className)}>
       {children}
     </li>
   );
-}
+});
+ListSubheader.displayName = "ListSubheader";
 
-export function ListItemText({
-  primary,
-  secondary,
-}: {
-  primary: ReactNode;
-  secondary?: ReactNode;
-}) {
+export const ListItemText = forwardRef<HTMLSpanElement, { primary: ReactNode; secondary?: ReactNode }>(function ListItemText(
+  { primary, secondary },
+  ref,
+) {
   return (
-    <span className="min-w-0 flex-1">
+    <span ref={ref} className="min-w-0 flex-1">
       <span className="block text-base leading-[1.5] tracking-[0.00938em]">{primary}</span>
       {secondary ? (
         <span className="block text-[0.875rem] leading-[1.43] tracking-[0.01071em] text-[var(--md-text-secondary)]">
@@ -55,9 +74,11 @@ export function ListItemText({
       ) : null}
     </span>
   );
-}
+});
+ListItemText.displayName = "ListItemText";
 
-export function ListItemButton({
+export const ListItemButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { selected?: boolean }>(
+  function ListItemButton({
   children,
   selected,
   className,
@@ -68,17 +89,16 @@ export function ListItemButton({
   onKeyDown,
   onKeyUp,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { selected?: boolean }) {
+}, ref) {
   const ripple = useRipple(disabled);
+  const setRef = useMergeRefs(ripple.ref, ref);
   return (
     <li>
       <button
         {...rest}
         type="button"
         disabled={disabled}
-        ref={(node) => {
-          ripple.ref.current = node;
-        }}
+        ref={setRef}
         onPointerDown={(e) => {
           ripple.bind.onPointerDown(e);
           onPointerDown?.(e);
@@ -112,4 +132,5 @@ export function ListItemButton({
       </button>
     </li>
   );
-}
+});
+ListItemButton.displayName = "ListItemButton";
