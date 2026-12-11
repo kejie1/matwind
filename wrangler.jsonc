@@ -1,0 +1,11 @@
+{
+  "name": "material-kit",
+  "compatibility_date": "2026-12-08",
+  // Static docs site: no Worker script, only the Vite build output.
+  "assets": {
+    "directory": "./dist",
+    // Prerendered pages (dist/**/index.html) are served directly;
+    // any other path falls back to index.html so the client router handles it.
+    "not_found_handling": "single-page-application"
+  }
+}
