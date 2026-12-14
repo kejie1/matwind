@@ -6,7 +6,22 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { VERSION, add, parseAddArgs, readSrc, sourceBase, sourceRef } from "./matwind.mjs";
+import {
+  VERSION,
+  add,
+  detectPackageManager,
+  getComponent,
+  installCommand,
+  listComponents,
+  loadRegistry,
+  missingDependencies,
+  parseAddArgs,
+  readSrc,
+  resolveTargetDir,
+  sourceBase,
+  sourceRef,
+} from "./matwind.mjs";
+import { buildRegistry, importsOf, parseCatalogSource, registryDrift } from "../scripts/build-registry.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const cliPkg = JSON.parse(fs.readFileSync(new URL("./package.json", import.meta.url), "utf8"));
@@ -20,6 +35,8 @@ assert.doesNotMatch(sourceBase({}), /\/main(?:\/|$)/);
 
 process.env.MATWIND_ROOT = root;
 const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "matwind-add-"));
+// An existing src/ makes auto-detect pick it, like a Vite app.
+fs.mkdirSync(path.join(cwd, "src"));
 const buttonRel = "src/components/button.tsx";
 const buttonPath = path.join(cwd, ...buttonRel.split("/"));
 const buttonSrc = fs.readFileSync(path.join(root, ...buttonRel.split("/")), "utf8");
@@ -70,7 +87,8 @@ assert.equal(fs.readFileSync(buttonPath, "utf8"), edited);
 assert.equal(fs.readFileSync(cnPath, "utf8"), editedCn);
 const dryDir = fs.mkdtempSync(path.join(os.tmpdir(), "matwind-dry-"));
 const dryFresh = await add(["button"], { cwd: dryDir, dryRun: true, log() {} });
-assert.ok(dryFresh.created.includes(buttonRel));
+// No src/ here, so auto-detect targets the project root.
+assert.ok(dryFresh.created.includes("components/button.tsx"));
 assert.deepEqual(fs.readdirSync(dryDir), []);
 fs.rmSync(dryDir, { recursive: true, force: true });
 
@@ -84,8 +102,12 @@ assert.equal(fs.readFileSync(cnPath, "utf8"), fs.readFileSync(path.join(root, ..
 await assert.rejects(() => add(["nope"], { cwd, log() {} }), /unknown/);
 
 // Argument parsing and the real CLI process.
-assert.deepEqual(parseAddArgs(["button", "-o", "--dry-run", "dialog"]), { ids: ["button", "dialog"], overwrite: true, dryRun: true });
-assert.deepEqual(parseAddArgs(["button", "--overwrite"]), { ids: ["button"], overwrite: true, dryRun: false });
+assert.deepEqual(parseAddArgs(["button", "-o", "--dry-run", "dialog"]), { ids: ["button", "dialog"], overwrite: true, dryRun: true, install: false });
+assert.deepEqual(parseAddArgs(["button", "--overwrite"]), { ids: ["button"], overwrite: true, dryRun: false, install: false });
+assert.deepEqual(parseAddArgs(["button", "--dir", "app/ui", "--install"]), { ids: ["button"], overwrite: false, dryRun: false, install: true, dir: "app/ui" });
+assert.deepEqual(parseAddArgs(["--dir=lib/x", "button"]).dir, "lib/x");
+assert.throws(() => parseAddArgs(["button", "--dir"]), /--dir needs a path/);
+assert.throws(() => parseAddArgs(["button", "--dir", "--install"]), /--dir needs a path/);
 assert.throws(() => parseAddArgs(["button", "--force"]), /unknown option: --force/);
 function runCli(args) {
   return spawnSync(process.execPath, [path.join(root, "cli/matwind.mjs"), ...args], {
@@ -265,6 +287,7 @@ function startMcp(dir) {
 
 const clientInfo = { name: "check", version: "0" };
 const mcpCwd = fs.mkdtempSync(path.join(os.tmpdir(), "matwind-mcp-"));
+fs.mkdirSync(path.join(mcpCwd, "src"));
 const session = startMcp(mcpCwd);
 try {
   let partialDone = false;
@@ -321,7 +344,11 @@ try {
   );
   const tools = await listed;
   assert.deepEqual(session.unexpected, []);
-  assert.equal(tools.result.tools.length, 1);
+  assert.deepEqual(tools.result.tools.map((t) => t.name), ["add", "list_components", "get_component"]);
+  for (const t of tools.result.tools) assert.equal(t.inputSchema.type, "object", t.name);
+  assert.equal(tools.result.tools[0].inputSchema.properties.dir.type, "string");
+  assert.equal(tools.result.tools[0].inputSchema.properties.install.type, "boolean");
+  assert.deepEqual(tools.result.tools[2].inputSchema.required, ["name"]);
   assert.equal(tools.result.tools[0].name, "add");
   assert.equal(tools.result.tools[0].inputSchema.type, "object");
   assert.deepEqual(tools.result.tools[0].inputSchema.required, ["components"]);
@@ -357,6 +384,44 @@ try {
   assert.match(bad.result.content[0].text, /unknown/);
   assert.equal(bad.error, undefined);
 
+  // mcpCwd has no package.json, so tailwind-merge is reported, not installed.
+  assert.match(called.result.content[0].text, /missing dependencies: tailwind-merge/);
+  assert.match(called.result.content[0].text, /run: npm install tailwind-merge/);
+  assert.match(called.result.content[0].text, /install: true/);
+
+  const listedComponents = await session.request(20, "tools/call", { name: "list_components", arguments: {} });
+  assert.equal(listedComponents.result.isError, undefined);
+  const comps = JSON.parse(listedComponents.result.content[0].text);
+  assert.ok(comps.length >= 40);
+  const btn = comps.find((x) => x.id === "button");
+  assert.deepEqual(btn, { id: "button", title: "Button", group: "inputs", dependencies: ["tailwind-merge"], registryDependencies: [] });
+  assert.deepEqual(comps.find((x) => x.id === "icon-button").registryDependencies, ["button"]);
+  assert.equal(comps.some((x) => x.id === "autocomplete"), false);
+
+  const got = await session.request(21, "tools/call", { name: "get_component", arguments: { name: "button" } });
+  assert.equal(got.result.isError, undefined);
+  const gotJson = JSON.parse(got.result.content[0].text);
+  assert.equal(gotJson.file, "src/components/button.tsx");
+  assert.deepEqual(gotJson.files.map((x) => x.path), ["src/components/button.tsx"]);
+  assert.equal(gotJson.files[0].content, buttonSrc);
+  assert.deepEqual(gotJson.dependencies, { "tailwind-merge": rootPkg.dependencies["tailwind-merge"] });
+  assert.ok(gotJson.omittedFiles.includes("src/lib/cn.ts"));
+  assert.ok(gotJson.sharedFiles.includes("src/material.css"));
+  const gotAll = JSON.parse(
+    (await session.request(22, "tools/call", { name: "get_component", arguments: { name: "button", includeShared: true } })).result.content[0].text,
+  );
+  assert.ok(gotAll.files.some((x) => x.path === "src/lib/cn.ts" && x.content.includes("twMerge")));
+  assert.equal(gotAll.omittedFiles, undefined);
+  const before = fs.readdirSync(mcpCwd).sort();
+  const gotMissing = await session.request(23, "tools/call", { name: "get_component", arguments: { name: "nope" } });
+  assert.equal(gotMissing.result.isError, true);
+  assert.match(gotMissing.result.content[0].text, /unknown: nope/);
+  const gotSkip = await session.request(24, "tools/call", { name: "get_component", arguments: { name: "autocomplete" } });
+  assert.match(gotSkip.result.content[0].text, /out of scope/);
+  const gotNoName = await session.request(25, "tools/call", { name: "get_component", arguments: {} });
+  assert.equal(gotNoName.result.isError, true);
+  assert.deepEqual(fs.readdirSync(mcpCwd).sort(), before, "get_component must not write");
+
   const unknownTool = await session.request(9, "tools/call", { name: "missing", arguments: {} });
   assert.equal(unknownTool.error.code, -32602);
 
@@ -378,6 +443,7 @@ try {
 }
 
 const sdkCwd = fs.mkdtempSync(path.join(os.tmpdir(), "matwind-sdk-"));
+fs.mkdirSync(path.join(sdkCwd, "src"));
 let sdkErr = "";
 const transport = new StdioClientTransport({
   command: process.execPath,
@@ -418,5 +484,415 @@ try {
 } finally {
   fs.rmSync(sdkCwd, { recursive: true, force: true, maxRetries: 8, retryDelay: 50 });
 }
+
+// ---------------------------------------------------------------------------
+// registry.json
+// ---------------------------------------------------------------------------
+assert.equal(registryDrift(root), null, "registry.json is stale: run node scripts/build-registry.mjs and commit it");
+if (process.env.CI && fs.existsSync(path.join(root, ".git"))) {
+  // In CI, "npm run build" already rewrote registry.json; the committed copy must match it.
+  const diff = spawnSync("git", ["diff", "--exit-code", "--", "registry.json"], { cwd: root, encoding: "utf8" });
+  assert.equal(diff.status, 0, `committed registry.json is stale:\n${diff.stdout}`);
+}
+const registry = JSON.parse(fs.readFileSync(path.join(root, "registry.json"), "utf8"));
+assert.equal(registry.schemaVersion, 1);
+assert.deepEqual(registry, buildRegistry(root));
+const regIds = registry.components.map((x) => x.id);
+assert.equal(new Set(regIds).size, regIds.length);
+for (const id of ["button", "select", "menu", "tabs", "slider", "dialog", "badge", "skeleton", "transitions"]) assert.ok(regIds.includes(id), id);
+assert.deepEqual(registry.skipped, ["autocomplete", "box", "grid", "stack"]);
+const regButton = registry.components.find((x) => x.id === "button");
+assert.deepEqual(regButton, {
+  id: "button",
+  title: "Button",
+  group: "inputs",
+  file: "src/components/button.tsx",
+  files: ["src/components/button.tsx", "src/components/ripple.tsx", "src/lib/cn.ts", "src/lib/ref.ts", "src/lib/ripple.ts", "src/material.css"],
+  registryDependencies: [],
+  sharedFiles: ["src/components/ripple.tsx", "src/lib/cn.ts", "src/lib/ref.ts", "src/lib/ripple.ts", "src/material.css"],
+  dependencies: { "tailwind-merge": rootPkg.dependencies["tailwind-merge"] },
+});
+assert.deepEqual(registry.components.find((x) => x.id === "badge").file, "src/components/avatar.tsx");
+for (const comp of registry.components) {
+  assert.equal(comp.files[0], comp.file, comp.id);
+  assert.ok(comp.files.includes("src/material.css"), comp.id);
+  for (const file of comp.files) assert.ok(fs.existsSync(path.join(root, ...file.split("/"))), `${comp.id}: ${file}`);
+}
+assert.deepEqual(registry.components.find((x) => x.id === "icon-button").registryDependencies, ["button"]);
+
+// The TypeScript-based parsers handle what the old regexes could not.
+const oddCatalog = `
+export const catalog = [
+  {
+    id: 'inputs',
+    title: "Inputs",
+    items: [
+      { id: "a", title: 'A "quoted" title', file: "a.tsx", description: "First" },
+      {
+        title: "B",
+        id: "b",
+        file: \`b.tsx\`,
+      },
+      { id: "c", title: "C", skip: true },
+    ] as const,
+  },
+];
+`;
+assert.deepEqual(parseCatalogSource(oddCatalog), [
+  {
+    id: "inputs",
+    title: "Inputs",
+    items: [
+      { id: "a", title: 'A "quoted" title', file: "a.tsx", description: "First" },
+      { title: "B", id: "b", file: "b.tsx" },
+      { id: "c", title: "C", skip: true },
+    ],
+  },
+]);
+const oddImports = `
+import "./side.css";
+import def from "./def";
+import { x } from '../lib/x';
+import type { T } from "type-only-pkg";
+export { y } from "./y";
+export * from "@scope/pkg/sub";
+const lazy = () => import("./lazy");
+`;
+assert.deepEqual(
+  importsOf(oddImports, "src/components/z.tsx").map((i) => [i.spec, i.typeOnly]),
+  [["./side.css", false], ["./def", false], ["../lib/x", false], ["type-only-pkg", true], ["./y", false], ["@scope/pkg/sub", false], ["./lazy", false]],
+);
+assert.deepEqual(importsOf('@import "./base.css";\n.a{}', "src/x.css").map((i) => i.spec), ["./base.css"]);
+
+// Library API
+const listed = await listComponents();
+assert.equal(listed.source, "registry");
+assert.deepEqual(listed.components.map((x) => x.id), regIds);
+
+// ---------------------------------------------------------------------------
+// CLI commands
+// ---------------------------------------------------------------------------
+const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), "matwind-cmd-"));
+function cli(args, { cwd: dir = tmpBase, env = {} } = {}) {
+  return spawnSync(process.execPath, [path.join(root, "cli/matwind.mjs"), ...args], {
+    cwd: dir,
+    env: { ...process.env, MATWIND_ROOT: root, ...env },
+    encoding: "utf8",
+  });
+}
+for (const flag of ["--version", "-v"]) {
+  const res = cli([flag]);
+  assert.equal(res.status, 0, res.stderr);
+  assert.equal(res.stdout.trim(), VERSION);
+}
+for (const args of [["--help"], ["-h"], ["help"], ["add", "--help"], ["list", "-h"]]) {
+  const res = cli(args);
+  assert.equal(res.status, 0, `${args.join(" ")}: ${res.stderr}`);
+  assert.match(res.stdout, /usage: matwind <command>/);
+  assert.match(res.stdout, /--install/);
+  assert.match(res.stdout, /--dir <path>/);
+  assert.match(res.stdout, /list_components/);
+}
+const noArgs = cli([]);
+assert.equal(noArgs.status, 1);
+assert.match(noArgs.stderr, /usage: matwind <command>/);
+const badCmd = cli(["ad", "button"]);
+assert.equal(badCmd.status, 1);
+assert.match(badCmd.stderr, /unknown command: ad/);
+
+const listText = cli(["list"]);
+assert.equal(listText.status, 0, listText.stderr);
+const listLines = listText.stdout.trim().split("\n");
+assert.match(listLines[0], /^ID\s+TITLE\s+NPM DEPS\s+USES$/);
+assert.equal(listLines.length, regIds.length + 1);
+assert.match(listText.stdout, /^button\s+Button\s+tailwind-merge\s+-$/m);
+assert.match(listText.stdout, /^icon-button\s+Icon Button\s+tailwind-merge\s+button$/m);
+const listJson = cli(["list", "--json"]);
+assert.equal(listJson.status, 0, listJson.stderr);
+const listArr = JSON.parse(listJson.stdout);
+assert.deepEqual(listArr.map((x) => x.id), regIds);
+assert.deepEqual(listArr.find((x) => x.id === "select").dependencies, ["tailwind-merge"]);
+const listBad = cli(["list", "--jsno"]);
+assert.notEqual(listBad.status, 0);
+assert.match(listBad.stderr, /unknown option: --jsno/);
+
+// ---------------------------------------------------------------------------
+// Target directory: auto-detect, --dir, matwind.json
+// ---------------------------------------------------------------------------
+function project(name, { src = false, pkg, files = {} } = {}) {
+  const dir = path.join(tmpBase, name);
+  fs.mkdirSync(dir, { recursive: true });
+  if (src) fs.mkdirSync(path.join(dir, "src"));
+  if (pkg) fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify(pkg));
+  for (const [f, text] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+    fs.writeFileSync(path.join(dir, f), text);
+  }
+  return dir;
+}
+const exists = (dir, rel) => fs.existsSync(path.join(dir, ...rel.split("/")));
+
+/** Every relative import in the copied tree must resolve to a copied file. */
+function assertImportsResolve(base) {
+  const all = [];
+  const visit = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) visit(p);
+      else if (/\.(tsx?|css)$/.test(e.name)) all.push(p);
+    }
+  };
+  visit(base);
+  let checked = 0;
+  for (const file of all) {
+    for (const { spec } of importsOf(fs.readFileSync(file, "utf8"), file)) {
+      if (!spec.startsWith(".")) continue;
+      const target = path.resolve(path.dirname(file), spec);
+      const ok = ["", ".tsx", ".ts", ".css"].some((ext) => fs.existsSync(target + ext) && fs.statSync(target + ext).isFile());
+      assert.ok(ok, `${path.relative(base, file)} imports ${spec}, which was not copied`);
+      checked++;
+    }
+  }
+  assert.ok(checked > 0);
+}
+
+const nextApp = project("next-no-src", { pkg: { dependencies: { "tailwind-merge": "^3" } }, files: { "app/page.tsx": "" } });
+assert.deepEqual(resolveTargetDir(nextApp), { dir: ".", from: "auto" });
+const autoRoot = cli(["add", "select", "tabs"], { cwd: nextApp });
+assert.equal(autoRoot.status, 0, autoRoot.stderr);
+for (const rel of ["components/select.tsx", "components/tabs.tsx", "components/ripple.tsx", "lib/cn.ts", "lib/keys.ts", "material.css"]) {
+  assert.ok(exists(nextApp, rel), rel);
+}
+assert.equal(exists(nextApp, "src"), false);
+assert.match(autoRoot.stdout, /import "\.\/material\.css"/);
+assertImportsResolve(nextApp);
+
+const viteApp = project("vite-src", { src: true });
+assert.deepEqual(resolveTargetDir(viteApp), { dir: "src", from: "auto" });
+const custom = cli(["add", "dialog", "--dir", path.join("app", "ui")], { cwd: viteApp });
+assert.equal(custom.status, 0, custom.stderr);
+assert.ok(exists(viteApp, "app/ui/components/dialog.tsx"));
+assert.ok(exists(viteApp, "app/ui/lib/cn.ts"));
+assert.ok(exists(viteApp, "app/ui/material.css"));
+assert.equal(fs.readdirSync(path.join(viteApp, "src")).length, 0, "--dir must win over src/");
+assert.match(custom.stdout, /create app\/ui\/components\/dialog\.tsx/);
+assertImportsResolve(path.join(viteApp, "app/ui"));
+const viteDefault = await add(["checkbox"], { cwd: viteApp, log() {} });
+assert.equal(viteDefault.dir, "src");
+assert.ok(viteDefault.created.includes("src/components/checkbox.tsx"));
+
+const configured = project("configured", { src: true, files: { "matwind.json": JSON.stringify({ dir: "src/ui" }) } });
+assert.deepEqual(resolveTargetDir(configured), { dir: "src/ui", from: "matwind.json" });
+const cfgAdd = await add(["chip"], { cwd: configured, log() {} });
+assert.ok(cfgAdd.created.includes("src/ui/components/chip.tsx"));
+assert.deepEqual(resolveTargetDir(configured, "other"), { dir: "other", from: "--dir" });
+const badCfg = project("bad-config", { files: { "matwind.json": "{ nope" } });
+await assert.rejects(() => add(["button"], { cwd: badCfg, log() {} }), /matwind\.json: invalid JSON/);
+const emptyCfg = project("empty-config", { files: { "matwind.json": JSON.stringify({ dir: "" }) } });
+assert.throws(() => resolveTargetDir(emptyCfg), /"dir" must be a non-empty string/);
+
+// ---------------------------------------------------------------------------
+// npm dependencies and package managers
+// ---------------------------------------------------------------------------
+const hasMerge = project("has-merge", { src: true, pkg: { dependencies: { react: "18", "tailwind-merge": "^3.0.0" } } });
+const quiet = [];
+const quietRes = await add(["button"], { cwd: hasMerge, log: (l) => quiet.push(l) });
+assert.deepEqual(quietRes.dependencies, ["tailwind-merge"]);
+assert.deepEqual(quietRes.missingDependencies, []);
+assert.doesNotMatch(quiet.join("\n"), /tailwind-merge|missing|install/);
+const devMerge = project("dev-merge", { pkg: { devDependencies: { "tailwind-merge": "^3.0.0" } } });
+assert.deepEqual(missingDependencies(devMerge, ["tailwind-merge"]).missing, []);
+
+const noMerge = project("no-merge", { src: true, pkg: { dependencies: { react: "18" } }, files: { "pnpm-lock.yaml": "" } });
+const loud = [];
+const loudRes = await add(["button"], { cwd: noMerge, log: (l) => loud.push(l) });
+assert.deepEqual(loudRes.missingDependencies, ["tailwind-merge"]);
+assert.equal(loudRes.packageManager, "pnpm");
+assert.equal(loudRes.installCommand, "pnpm add tailwind-merge");
+assert.ok(loud.includes("missing dependencies: tailwind-merge"));
+assert.match(loud.join("\n"), /run: pnpm add tailwind-merge {3}\(or rerun with --install\)/);
+assert.deepEqual(loudRes.installed, []);
+const noPkg = project("no-pkg");
+const noPkgLog = [];
+assert.deepEqual((await add(["button"], { cwd: noPkg, dryRun: true, log: (l) => noPkgLog.push(l) })).missingDependencies, ["tailwind-merge"]);
+assert.match(noPkgLog.join("\n"), /no package\.json/);
+
+assert.equal(detectPackageManager(project("pm-npm", { files: { "package-lock.json": "{}" } })), "npm");
+assert.equal(detectPackageManager(project("pm-yarn", { files: { "yarn.lock": "" } })), "yarn");
+assert.equal(detectPackageManager(project("pm-bun", { files: { "bun.lock": "" } })), "bun");
+assert.equal(detectPackageManager(project("pm-bunb", { files: { "bun.lockb": "" } })), "bun");
+assert.equal(detectPackageManager(project("pm-field", { pkg: { packageManager: "pnpm@9.1.0" }, files: { "package-lock.json": "{}" } })), "pnpm");
+const mono = project("mono", { files: { "pnpm-lock.yaml": "", "apps/web/package.json": "{}" } });
+assert.equal(detectPackageManager(path.join(mono, "apps", "web")), "pnpm");
+assert.deepEqual(installCommand("npm", ["a", "@s/b"]), ["npm", ["install", "a", "@s/b"]]);
+assert.deepEqual(installCommand("yarn", ["a"]), ["yarn", ["add", "a"]]);
+assert.deepEqual(installCommand("bun", ["a"]), ["bun", ["add", "a"]]);
+
+// --install --dry-run prints the command and runs nothing.
+const yarnApp = project("yarn-app", { src: true, pkg: { dependencies: {} }, files: { "yarn.lock": "" } });
+const dryInstall = cli(["add", "button", "--install", "--dry-run"], { cwd: yarnApp, env: { PATH: "" } });
+assert.equal(dryInstall.status, 0, dryInstall.stderr);
+assert.match(dryInstall.stdout, /would run: yarn add tailwind-merge/);
+assert.equal(exists(yarnApp, "src/components/button.tsx"), false);
+
+// --install runs the detected package manager. A stub on PATH stands in for pnpm (no network).
+let stubBin = "";
+if (process.platform !== "win32") {
+  stubBin = path.join(tmpBase, "bin");
+  fs.mkdirSync(stubBin);
+  const stub = (name, code) => {
+    const p = path.join(stubBin, name);
+    fs.writeFileSync(p, `#!/bin/sh\necho "stub ${name} $@"\necho "$@" > "$PWD/.${name}-args"\nexit ${code}\n`);
+    fs.chmodSync(p, 0o755);
+  };
+  stub("pnpm", 0);
+  stub("yarn", 3);
+  const pathEnv = `${stubBin}${path.delimiter}${process.env.PATH}`;
+  const pnpmApp = project("pnpm-app", { src: true, pkg: { dependencies: {} }, files: { "pnpm-lock.yaml": "" } });
+  const installed = cli(["add", "button", "--install"], { cwd: pnpmApp, env: { PATH: pathEnv } });
+  assert.equal(installed.status, 0, installed.stderr);
+  assert.equal(fs.readFileSync(path.join(pnpmApp, ".pnpm-args"), "utf8").trim(), "add tailwind-merge");
+  assert.match(installed.stdout, /running: pnpm add tailwind-merge/);
+  assert.match(installed.stdout, /installed tailwind-merge/);
+  assert.ok(exists(pnpmApp, "src/components/button.tsx"));
+  // Already listed in package.json: nothing to install, the stub is not called.
+  const hasIt = project("pnpm-has", { src: true, pkg: { dependencies: { "tailwind-merge": "^3" } }, files: { "pnpm-lock.yaml": "" } });
+  assert.equal(cli(["add", "button", "--install"], { cwd: hasIt, env: { PATH: pathEnv } }).status, 0);
+  assert.equal(exists(hasIt, ".pnpm-args"), false);
+  // A failing install fails the command with its exit code and output.
+  const failing = cli(["add", "button", "--install"], { cwd: yarnApp, env: { PATH: pathEnv } });
+  assert.notEqual(failing.status, 0);
+  assert.match(failing.stderr, /yarn add tailwind-merge failed with exit code 3/);
+  // CLI installs inherit stdio, so the package manager's own output reaches the terminal.
+  assert.match(failing.stdout, /stub yarn add tailwind-merge/);
+}
+
+// ---------------------------------------------------------------------------
+// MCP list_components / get_component / add install through the SDK client
+// ---------------------------------------------------------------------------
+{
+  const dir = project("mcp-sdk-install", { src: true, pkg: { dependencies: {} }, files: { "pnpm-lock.yaml": "" } });
+  const env = { ...process.env, MATWIND_ROOT: root };
+  if (stubBin) env.PATH = `${stubBin}${path.delimiter}${process.env.PATH}`;
+  const t = new StdioClientTransport({ command: process.execPath, args: [path.join(root, "cli/matwind.mjs"), "mcp"], cwd: dir, env, stderr: "pipe" });
+  let errText = "";
+  t.stderr.on("data", (chunk) => {
+    errText += chunk.toString("utf8");
+  });
+  const c = new Client({ name: "matwind-check-2", version: "0.0.0" });
+  try {
+    await c.connect(t);
+    const names = (await c.listTools()).tools.map((x) => x.name);
+    assert.deepEqual(names, ["add", "list_components", "get_component"]);
+    const lc = await c.callTool({ name: "list_components", arguments: {} });
+    assert.deepEqual(JSON.parse(lc.content[0].text).map((x) => x.id), regIds);
+    const gc = await c.callTool({ name: "get_component", arguments: { name: "Select" } });
+    const gcJson = JSON.parse(gc.content[0].text);
+    assert.equal(gcJson.id, "select");
+    assert.equal(gcJson.files[0].content, fs.readFileSync(path.join(root, "src/components/select.tsx"), "utf8"));
+    assert.deepEqual(fs.readdirSync(path.join(dir, "src")), []);
+    const report = await c.callTool({ name: "add", arguments: { components: ["button"] } });
+    assert.match(report.content[0].text, /missing dependencies: tailwind-merge/);
+    assert.match(report.content[0].text, /run: pnpm add tailwind-merge/);
+    assert.equal(exists(dir, ".pnpm-args"), false, "MCP must not install without install: true");
+    if (stubBin) {
+      // The stub prints to stdout; that must not leak into the JSON-RPC stream.
+      const inst = await c.callTool({ name: "add", arguments: { components: ["button"], install: true } });
+      assert.notEqual(inst.isError, true, inst.content[0].text);
+      assert.match(inst.content[0].text, /installed tailwind-merge/);
+      assert.match(inst.content[0].text, /stub pnpm add tailwind-merge/);
+      assert.equal(fs.readFileSync(path.join(dir, ".pnpm-args"), "utf8").trim(), "add tailwind-merge");
+    }
+    const inDir = await c.callTool({ name: "add", arguments: { components: ["chip"], dir: "app/ui" } });
+    assert.match(inDir.content[0].text, /create app\/ui\/components\/chip\.tsx/);
+    await c.close();
+  } catch (err) {
+    throw new Error(`${err.message ?? err}\nsdk stderr:\n${errText}`, { cause: err });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Fallback for tags without registry.json (v1.4.1 and older)
+// ---------------------------------------------------------------------------
+const legacyRoot = path.join(tmpBase, "legacy-root");
+fs.cpSync(path.join(root, "src"), path.join(legacyRoot, "src"), { recursive: true });
+fs.copyFileSync(path.join(root, "package.json"), path.join(legacyRoot, "package.json"));
+assert.equal(fs.existsSync(path.join(legacyRoot, "registry.json")), false);
+process.env.MATWIND_ROOT = legacyRoot;
+try {
+  const legacy = await loadRegistry();
+  assert.equal(legacy.source, "legacy");
+  // The legacy walk must resolve the same files and npm deps as the registry, for every component.
+  for (const comp of registry.components) {
+    const old = await legacy.resolve(legacy.components.find((x) => x.id === comp.id));
+    assert.deepEqual(old.files, comp.files, comp.id);
+    assert.deepEqual(old.dependencies, comp.dependencies, comp.id);
+    assert.deepEqual(old.registryDependencies, comp.registryDependencies, comp.id);
+  }
+  const legacyList = await listComponents();
+  assert.equal(legacyList.source, "legacy");
+  assert.deepEqual(legacyList.components.map((x) => x.id), regIds);
+  const legacyApp = project("legacy-app", { src: true });
+  const legacyAdd = await add(["button"], { cwd: legacyApp, log() {} });
+  assert.equal(legacyAdd.source, "legacy");
+  assert.deepEqual(legacyAdd.created, regButton.files.map((x) => x));
+  assert.deepEqual(legacyAdd.missingDependencies, ["tailwind-merge"]);
+  await assert.rejects(() => add(["autocomplete"], { cwd: legacyApp, log() {} }), /out of scope/);
+  assert.match((await getComponent("button")).files[0].content, /forwardRef/);
+  const legacyCli = cli(["list", "--json"], { env: { MATWIND_ROOT: legacyRoot } });
+  assert.equal(legacyCli.status, 0, legacyCli.stderr);
+  assert.equal(JSON.parse(legacyCli.stdout).length, regIds.length);
+} finally {
+  process.env.MATWIND_ROOT = root;
+}
+
+// Same fallback over HTTP: registry.json 404s at a tag that exists.
+{
+  const savedFetch2 = globalThis.fetch;
+  const savedRef2 = process.env.MATWIND_REF;
+  delete process.env.MATWIND_ROOT;
+  process.env.MATWIND_REF = "v1.4.1-fallback-test";
+  const prefix = "https://raw.githubusercontent.com/kejie1/matwind/v1.4.1-fallback-test/";
+  const requested = [];
+  try {
+    globalThis.fetch = async (url) => {
+      const rel = String(url).slice(prefix.length);
+      requested.push(rel);
+      const file = path.join(legacyRoot, ...rel.split("/"));
+      return fs.existsSync(file) ? new Response(fs.readFileSync(file, "utf8"), { status: 200 }) : new Response("404", { status: 404 });
+    };
+    const httpApp = project("http-legacy", { src: true });
+    const res = await add(["icon-button"], { cwd: httpApp, log() {} });
+    assert.equal(res.source, "legacy");
+    assert.ok(res.created.includes("src/components/button.tsx"));
+    assert.equal(requested[0], "registry.json");
+    assert.ok(requested.includes("src/catalog.ts"));
+
+    // A tag that does not exist at all is still a clear error, not a silent fallback.
+    process.env.MATWIND_REF = "v0.0.0-missing";
+    globalThis.fetch = async () => new Response("404", { status: 404 });
+    await assert.rejects(() => listComponents(), /could not find git tag v0\.0\.0-missing/);
+
+    // With registry.json present at the tag it is used directly; no catalog.ts fetch.
+    process.env.MATWIND_REF = "v-registry-test";
+    const regPrefix = "https://raw.githubusercontent.com/kejie1/matwind/v-registry-test/";
+    const regRequested = [];
+    globalThis.fetch = async (url) => {
+      const rel = String(url).slice(regPrefix.length);
+      regRequested.push(rel);
+      const file = path.join(root, ...rel.split("/"));
+      return fs.existsSync(file) ? new Response(fs.readFileSync(file, "utf8"), { status: 200 }) : new Response("404", { status: 404 });
+    };
+    assert.equal((await listComponents()).source, "registry");
+    assert.deepEqual(regRequested, ["registry.json"]);
+  } finally {
+    globalThis.fetch = savedFetch2;
+    process.env.MATWIND_ROOT = root;
+    if (savedRef2 === undefined) delete process.env.MATWIND_REF;
+    else process.env.MATWIND_REF = savedRef2;
+  }
+}
+
+fs.rmSync(tmpBase, { recursive: true, force: true, maxRetries: 8, retryDelay: 50 });
 
 console.log("ok");
