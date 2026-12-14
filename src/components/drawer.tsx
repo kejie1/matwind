@@ -7,9 +7,12 @@ type Props = {
   onClose: () => void;
   anchor?: "left" | "right" | "top" | "bottom";
   children: ReactNode;
+  "aria-label"?: string;
+  "aria-labelledby"?: string;
+  "aria-describedby"?: string;
 };
 
-export const Drawer = forwardRef<HTMLDialogElement, Props>(function Drawer({ open, onClose, anchor = "left", children }, ref) {
+export const Drawer = forwardRef<HTMLDialogElement, Props>(function Drawer({ open, onClose, anchor = "left", children, ...aria }, ref) {
   const local = useRef<HTMLDialogElement>(null);
   const setRef = useMergeRefs(local, ref);
 
@@ -22,6 +25,7 @@ export const Drawer = forwardRef<HTMLDialogElement, Props>(function Drawer({ ope
 
   return (
     <dialog
+      {...aria}
       ref={setRef}
       className={cn("md-drawer", `md-drawer-${anchor}`)}
       onClose={onClose}
