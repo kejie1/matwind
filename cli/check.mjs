@@ -600,6 +600,29 @@ for (const args of [["--help"], ["-h"], ["help"], ["add", "--help"], ["list", "-
   assert.match(res.stdout, /--dir <path>/);
   assert.match(res.stdout, /list_components/);
 }
+// npx runs the bin through a symlink (node_modules/.bin/matwind -> ../matwind/matwind.mjs).
+// 1.4.1 and 1.4.2 compared argv[1] to import.meta.url and silently did nothing there.
+{
+  const binDir = path.join(tmpBase, "node_modules", ".bin");
+  fs.mkdirSync(binDir, { recursive: true });
+  const link = path.join(binDir, "matwind");
+  let linked = true;
+  try {
+    fs.symlinkSync(path.join(root, "cli/matwind.mjs"), link);
+  } catch (err) {
+    // Windows without symlink rights: nothing to test there.
+    if (err.code !== "EPERM") throw err;
+    linked = false;
+  }
+  if (linked) {
+    const viaLink = spawnSync(process.execPath, [link, "--version"], { cwd: tmpBase, encoding: "utf8" });
+    assert.equal(viaLink.status, 0, viaLink.stderr);
+    assert.equal(viaLink.stdout.trim(), VERSION, "CLI must run when started through a symlinked bin");
+    const listLink = spawnSync(process.execPath, [link, "list", "--json"], { cwd: tmpBase, env: { ...process.env, MATWIND_ROOT: root }, encoding: "utf8" });
+    assert.equal(listLink.status, 0, listLink.stderr);
+    assert.ok(JSON.parse(listLink.stdout).length > 0);
+  }
+}
 const noArgs = cli([]);
 assert.equal(noArgs.status, 1);
 assert.match(noArgs.stderr, /usage: matwind <command>/);

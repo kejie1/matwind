@@ -9,6 +9,13 @@ release is tagged `vX.Y.Z`. `npx matwind add` copies component source from that 
 
 ## [Unreleased]
 
+## [1.4.3] - 2026-12-14
+
+### Fixed
+
+- **`npx matwind` did nothing.** npx and npm install the CLI as a symlink (`node_modules/.bin/matwind`), and the entry-point check compared that symlink path with the module's real path, so every command exited silently with status 0. Affected 1.4.1 and 1.4.2. The CLI now compares real paths, and `npm run check` runs it through a symlinked bin.
+- `useRipple` (used by `Button` and other ripple components) cleared its fade-out timers only when they fired, so unmounting during a ripple set state on an unmounted component. Pending timers are now cleared on unmount. Re-run `npx matwind add <component>` (or edit `components/ripple.tsx`) to pick it up.
+
 ## [1.4.2] - 2026-12-14
 
 Pull requests: [#3](https://github.com/kejie1/matwind/pull/3), [#4](https://github.com/kejie1/matwind/pull/4), [#5](https://github.com/kejie1/matwind/pull/5), [#6](https://github.com/kejie1/matwind/pull/6), and the release PR.
@@ -120,6 +127,7 @@ npm i tailwind-merge
 
 Versions 1.1.0 to 1.4.0 (September 2026) added the Material 2 token set and ripple, the copy-paste components, the bilingual docs site with per-component playgrounds, `npx matwind add`, and the first `npx matwind mcp` server. They were not documented in a changelog; see the [git history](https://github.com/kejie1/matwind/commits/v1.4.0) for details.
 
-[Unreleased]: https://github.com/kejie1/matwind/compare/v1.4.2...HEAD
+[Unreleased]: https://github.com/kejie1/matwind/compare/v1.4.3...HEAD
+[1.4.3]: https://github.com/kejie1/matwind/compare/v1.4.2...v1.4.3
 [1.4.2]: https://github.com/kejie1/matwind/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/kejie1/matwind/compare/v1.4.0...v1.4.1

@@ -2,7 +2,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 export const VERSION = JSON.parse(fs.readFileSync(new URL("./package.json", import.meta.url), "utf8")).version;
 
@@ -891,8 +891,21 @@ async function main() {
   }
 }
 
-const entry = process.argv[1] && path.resolve(process.argv[1]);
-if (entry && import.meta.url === pathToFileURL(entry).href) {
+/**
+ * True when this file is the program being run. npx and npm install the bin as a symlink
+ * (node_modules/.bin/matwind -> ../matwind/matwind.mjs); Node resolves the main module to
+ * its real path, so compare real paths rather than argv[1] as given.
+ */
+function isMain() {
+  if (!process.argv[1]) return false;
+  try {
+    return fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isMain()) {
   main().catch((err) => {
     console.error(err.message ?? err);
     process.exit(1);
