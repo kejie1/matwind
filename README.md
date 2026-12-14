@@ -128,7 +128,7 @@ On Windows, if the client cannot start `npx` directly, use `"command": "cmd"` wi
 
 ## Where the source comes from
 
-`add`, `list` and the MCP tools read from the git tag `v` + the CLI version (for example `v1.4.2`), not from `main`, so a published CLI always copies the code it was released with. A missing tag is an error; there is no fallback to `main`.
+`add`, `list` and the MCP tools read from the git tag `v` + the CLI version (for example `v1.4.3`), not from `main`, so a published CLI always copies the code it was released with. A missing tag is an error; there is no fallback to `main`.
 
 Each tag carries a generated `registry.json` listing every component, its files, the other components it uses and its npm dependencies. The CLI reads that file. For older tags without it (such as `v1.4.1`, used with `MATWIND_REF`) it falls back to parsing `src/catalog.ts` and following imports.
 
