@@ -128,10 +128,33 @@ async function walk(startFile) {
   return out;
 }
 
-/** Copy catalog ids into cwd. Same function for CLI add and MCP. */
-export async function add(ids, { cwd = process.cwd(), log = console.log } = {}) {
+/** Line endings differ between editors and git autocrlf; do not treat that as an edit. */
+function sameText(a, b) {
+  return a === b || a.replace(/\r\n/g, "\n") === b.replace(/\r\n/g, "\n");
+}
+
+const ADD_USAGE = "usage: matwind add <component>... [--overwrite|-o] [--dry-run]";
+
+/** Split `matwind add` arguments into component ids and flags. Unknown flags throw. */
+export function parseAddArgs(args) {
+  const ids = [];
+  const opts = { overwrite: false, dryRun: false };
+  for (const arg of args) {
+    if (arg === "--overwrite" || arg === "-o") opts.overwrite = true;
+    else if (arg === "--dry-run") opts.dryRun = true;
+    else if (arg.startsWith("-")) throw new Error(`unknown option: ${arg}\n${ADD_USAGE}`);
+    else ids.push(arg);
+  }
+  return { ids, ...opts };
+}
+
+/**
+ * Copy catalog ids into cwd. Same function for CLI add and MCP.
+ * Existing files are never replaced unless `overwrite` is set. `dryRun` writes nothing.
+ */
+export async function add(ids, { cwd = process.cwd(), log = console.log, overwrite = false, dryRun = false } = {}) {
   const names = ids.map((id) => String(id).trim().toLowerCase()).filter(Boolean);
-  if (!names.length) throw new Error("usage: matwind add <component>...");
+  if (!names.length) throw new Error(ADD_USAGE);
   const { skip, files } = parseCatalog(await readSrc("src/catalog.ts"));
   const unknown = [];
   const starts = [];
@@ -144,9 +167,10 @@ export async function add(ids, { cwd = process.cwd(), log = console.log } = {}) 
   if (unknown.length) {
     throw new Error(`unknown: ${unknown.join(", ")}\ntry: ${[...files.keys()].sort().join(", ")}`);
   }
-  const written = [];
+  const created = [];
+  const updated = [];
   const skipped = [];
-  const requested = new Set(starts.map((s) => s.file));
+  const unchanged = [];
   const bundle = new Map();
   for (const s of starts) {
     for (const [file, text] of await walk(s.file)) bundle.set(file, text);
@@ -156,21 +180,44 @@ export async function add(ids, { cwd = process.cwd(), log = console.log } = {}) 
   }
   for (const [file, text] of bundle) {
     const dest = path.join(cwd, ...file.split("/"));
-    if (!requested.has(file) && fs.existsSync(dest)) {
+    const exists = fs.existsSync(dest);
+    if (exists && sameText(fs.readFileSync(dest, "utf8"), text)) {
+      unchanged.push(file);
+      continue;
+    }
+    if (exists && !overwrite) {
       skipped.push(file);
       continue;
     }
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.writeFileSync(dest, text);
-    written.push(file);
+    if (!dryRun) {
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, text);
+    }
+    (exists ? updated : created).push(file);
   }
-  for (const f of written) log(`added ${f}`);
-  for (const f of skipped) log(`skip ${f} (exists)`);
-  log('import "./src/material.css" from your CSS entry (once).');
-  if ([...bundle.values()].some((text) => text.includes('from "tailwind-merge"'))) {
-    log("npm install tailwind-merge");
+  const prefix = dryRun ? "would " : "";
+  for (const f of created) log(`${prefix}create ${f}`);
+  for (const f of updated) log(`${prefix}update ${f}`);
+  for (const f of unchanged) log(`unchanged ${f}`);
+  for (const f of skipped) log(`skipped ${f} (exists and differs)`);
+  log(
+    `${dryRun ? "dry run, nothing written: " : ""}${created.length} created, ${updated.length} updated, ` +
+      `${skipped.length} skipped, ${unchanged.length} unchanged`,
+  );
+  if (skipped.length) {
+    log(
+      `WARNING: ${skipped.length} file(s) differ from matwind's version and were NOT overwritten, so your edits are safe:\n` +
+        skipped.map((f) => `  ${f}`).join("\n") +
+        "\nRerun with --overwrite (-o) to replace them.",
+    );
   }
-  return { written, skipped };
+  if (!dryRun) {
+    log('import "./src/material.css" from your CSS entry (once).');
+    if ([...bundle.values()].some((text) => text.includes('from "tailwind-merge"'))) {
+      log("npm install tailwind-merge");
+    }
+  }
+  return { created, updated, skipped, unchanged, written: [...created, ...updated] };
 }
 
 // MCP stdio is one JSON-RPC message per line. Content-Length framing is LSP;
@@ -203,7 +250,9 @@ function requestId(msg) {
 const ADD_TOOL = {
   name: "add",
   description:
-    "Copy matwind component source into the current project. Same as `npx matwind add button`. Do not npm i @mui/material.",
+    "Copy matwind component source into the current project. Same as `npx matwind add button`. " +
+    "Existing files that differ are skipped unless overwrite is true; tell the user which files were skipped. " +
+    "Do not npm i @mui/material.",
   inputSchema: {
     type: "object",
     properties: {
@@ -211,6 +260,14 @@ const ADD_TOOL = {
         type: "array",
         items: { type: "string" },
         description: "Catalog ids, e.g. button, dialog",
+      },
+      overwrite: {
+        type: "boolean",
+        description: "Replace existing files that differ from matwind's version. Default false: they are skipped, keeping local edits.",
+      },
+      dryRun: {
+        type: "boolean",
+        description: "Only report which files would be created, updated, skipped or unchanged. Writes nothing. Default false.",
       },
     },
     required: ["components"],
@@ -261,17 +318,20 @@ async function onMcp(msg) {
       fail(id, -32602, `Unknown tool: ${msg.params?.name ?? ""}`);
       return;
     }
-    const raw = msg.params?.arguments?.components;
+    const args = msg.params?.arguments;
+    const raw = args?.components;
     const names = Array.isArray(raw) ? raw : raw ? [raw] : [];
     try {
       const lines = [];
       await add(names, {
+        overwrite: args?.overwrite === true,
+        dryRun: args?.dryRun === true,
         log(line) {
           lines.push(line);
         },
       });
-      // add() logs added/skip lines, the material.css import reminder and,
-      // when needed, the `npm install tailwind-merge` reminder.
+      // add() logs created/updated/unchanged/skipped lines with a summary and,
+      // unless dry-run, the material.css import and `npm install tailwind-merge` reminders.
       const text = lines.join("\n");
       send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text }] } });
     } catch (err) {
@@ -320,13 +380,23 @@ export async function mcp() {
 }
 
 function usage() {
-  console.error("usage: matwind add <component>...\n       matwind mcp");
+  console.error(`${ADD_USAGE}\n       matwind mcp`);
   process.exit(1);
 }
 
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
-  if (cmd === "add") await add(rest.filter((a) => !a.startsWith("-")));
+  if (cmd === "add") {
+    let parsed;
+    try {
+      parsed = parseAddArgs(rest);
+    } catch (err) {
+      console.error(err.message ?? err);
+      process.exit(1);
+    }
+    const { ids, ...opts } = parsed;
+    await add(ids, opts);
+  }
   else if (cmd === "mcp") await mcp();
   else usage();
 }

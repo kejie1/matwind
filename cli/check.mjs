@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { VERSION, add, readSrc, sourceBase, sourceRef } from "./matwind.mjs";
+import { VERSION, add, parseAddArgs, readSrc, sourceBase, sourceRef } from "./matwind.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const cliPkg = JSON.parse(fs.readFileSync(new URL("./package.json", import.meta.url), "utf8"));
@@ -20,15 +20,101 @@ assert.doesNotMatch(sourceBase({}), /\/main(?:\/|$)/);
 
 process.env.MATWIND_ROOT = root;
 const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "matwind-add-"));
-const { written } = await add(["button"], { cwd, log() {} });
-for (const file of ["src/components/button.tsx", "src/components/ripple.tsx", "src/lib/cn.ts", "src/lib/ripple.ts", "src/material.css"]) {
-  assert.ok(written.includes(file), file);
+const buttonRel = "src/components/button.tsx";
+const buttonPath = path.join(cwd, ...buttonRel.split("/"));
+const buttonSrc = fs.readFileSync(path.join(root, ...buttonRel.split("/")), "utf8");
+const cnRel = "src/lib/cn.ts";
+const cnPath = path.join(cwd, ...cnRel.split("/"));
+
+// Fresh add creates every file.
+const first = await add(["button"], { cwd, log() {} });
+for (const file of [buttonRel, "src/components/ripple.tsx", cnRel, "src/lib/ripple.ts", "src/material.css"]) {
+  assert.ok(first.created.includes(file), file);
+  assert.ok(first.written.includes(file), file);
   assert.equal(fs.readFileSync(path.join(cwd, ...file.split("/")), "utf8"), fs.readFileSync(path.join(root, ...file.split("/")), "utf8"));
 }
-const second = await add(["button"], { cwd, log() {} });
-assert.deepEqual(second.written, ["src/components/button.tsx"]);
-assert.ok(second.skipped.includes("src/material.css"));
+assert.deepEqual([first.updated, first.skipped, first.unchanged], [[], [], []]);
+
+// Re-adding untouched files reports unchanged and writes nothing.
+const lines = [];
+const second = await add(["button"], { cwd, log: (line) => lines.push(line) });
+assert.deepEqual(second.created, []);
+assert.deepEqual(second.updated, []);
+assert.deepEqual(second.skipped, []);
+assert.deepEqual([...second.unchanged].sort(), [...first.created].sort());
+assert.ok(lines.includes(`unchanged ${buttonRel}`));
+assert.doesNotMatch(lines.join("\n"), /WARNING/);
+// CRLF alone (git autocrlf) is not an edit.
+fs.writeFileSync(buttonPath, buttonSrc.replace(/\r?\n/g, "\r\n"));
+assert.deepEqual((await add(["button"], { cwd, log() {} })).unchanged.includes(buttonRel), true);
+
+// A modified file survives without --overwrite, and a modified shared dependency too.
+const edited = `${buttonSrc}\n// my local edit\n`;
+fs.writeFileSync(buttonPath, edited);
+const editedCn = `${fs.readFileSync(cnPath, "utf8")}\n// my cn edit\n`;
+fs.writeFileSync(cnPath, editedCn);
+const kept = [];
+const guarded = await add(["button"], { cwd, log: (line) => kept.push(line) });
+assert.deepEqual([...guarded.skipped].sort(), [buttonRel, cnRel].sort());
+assert.deepEqual(guarded.written, []);
+assert.equal(fs.readFileSync(buttonPath, "utf8"), edited);
+assert.equal(fs.readFileSync(cnPath, "utf8"), editedCn);
+assert.match(kept.join("\n"), /WARNING: 2 file\(s\)/);
+assert.match(kept.join("\n"), /--overwrite/);
+assert.ok(kept.includes(`skipped ${buttonRel} (exists and differs)`));
+
+// --dry-run writes nothing, whatever it reports.
+const dry = await add(["button"], { cwd, dryRun: true, overwrite: true, log() {} });
+assert.deepEqual([...dry.updated].sort(), [buttonRel, cnRel].sort());
+assert.equal(fs.readFileSync(buttonPath, "utf8"), edited);
+assert.equal(fs.readFileSync(cnPath, "utf8"), editedCn);
+const dryDir = fs.mkdtempSync(path.join(os.tmpdir(), "matwind-dry-"));
+const dryFresh = await add(["button"], { cwd: dryDir, dryRun: true, log() {} });
+assert.ok(dryFresh.created.includes(buttonRel));
+assert.deepEqual(fs.readdirSync(dryDir), []);
+fs.rmSync(dryDir, { recursive: true, force: true });
+
+// --overwrite replaces the modified files.
+const forced = await add(["button"], { cwd, overwrite: true, log() {} });
+assert.deepEqual([...forced.updated].sort(), [buttonRel, cnRel].sort());
+assert.deepEqual(forced.skipped, []);
+assert.equal(fs.readFileSync(buttonPath, "utf8"), buttonSrc);
+assert.equal(fs.readFileSync(cnPath, "utf8"), fs.readFileSync(path.join(root, ...cnRel.split("/")), "utf8"));
+
 await assert.rejects(() => add(["nope"], { cwd, log() {} }), /unknown/);
+
+// Argument parsing and the real CLI process.
+assert.deepEqual(parseAddArgs(["button", "-o", "--dry-run", "dialog"]), { ids: ["button", "dialog"], overwrite: true, dryRun: true });
+assert.deepEqual(parseAddArgs(["button", "--overwrite"]), { ids: ["button"], overwrite: true, dryRun: false });
+assert.throws(() => parseAddArgs(["button", "--force"]), /unknown option: --force/);
+function runCli(args) {
+  return spawnSync(process.execPath, [path.join(root, "cli/matwind.mjs"), ...args], {
+    cwd,
+    env: { ...process.env, MATWIND_ROOT: root },
+    encoding: "utf8",
+  });
+}
+fs.writeFileSync(buttonPath, edited);
+const cliKeep = runCli(["add", "button"]);
+assert.equal(cliKeep.status, 0, cliKeep.stderr);
+assert.match(cliKeep.stdout, /skipped src\/components\/button\.tsx/);
+assert.match(cliKeep.stdout, /WARNING/);
+assert.equal(fs.readFileSync(buttonPath, "utf8"), edited);
+const cliDry = runCli(["add", "button", "--dry-run", "-o"]);
+assert.equal(cliDry.status, 0, cliDry.stderr);
+assert.match(cliDry.stdout, /would update src\/components\/button\.tsx/);
+assert.equal(fs.readFileSync(buttonPath, "utf8"), edited);
+const cliForce = runCli(["add", "button", "-o"]);
+assert.equal(cliForce.status, 0, cliForce.stderr);
+assert.match(cliForce.stdout, /update src\/components\/button\.tsx/);
+assert.equal(fs.readFileSync(buttonPath, "utf8"), buttonSrc);
+fs.writeFileSync(buttonPath, edited);
+const cliBad = runCli(["add", "button", "--forse"]);
+assert.notEqual(cliBad.status, 0);
+assert.match(cliBad.stderr, /unknown option: --forse/);
+assert.match(cliBad.stderr, /usage: matwind add/);
+assert.equal(fs.readFileSync(buttonPath, "utf8"), edited);
+assert.notEqual(runCli(["add"]).status, 0);
 fs.rmSync(cwd, { recursive: true, force: true });
 
 const savedFetch = globalThis.fetch;
@@ -239,14 +325,32 @@ try {
   assert.equal(tools.result.tools[0].name, "add");
   assert.equal(tools.result.tools[0].inputSchema.type, "object");
   assert.deepEqual(tools.result.tools[0].inputSchema.required, ["components"]);
+  assert.equal(tools.result.tools[0].inputSchema.properties.overwrite.type, "boolean");
+  assert.equal(tools.result.tools[0].inputSchema.properties.dryRun.type, "boolean");
 
   const called = await session.request(7, "tools/call", { name: "add", arguments: { components: ["button"] } });
   assert.equal(called.error, undefined);
   assert.equal(called.result.isError, undefined);
-  assert.match(called.result.content[0].text, /added src\/components\/button\.tsx/);
+  assert.match(called.result.content[0].text, /create src\/components\/button\.tsx/);
   assert.match(called.result.content[0].text, /import "\.\/src\/material\.css"/);
   assert.ok(fs.existsSync(path.join(mcpCwd, "src/components/button.tsx")));
   assert.ok(fs.existsSync(path.join(mcpCwd, "src/components/ripple.tsx")));
+
+  const buttonFile = path.join(mcpCwd, "src/components/button.tsx");
+  const mcpEdit = fs.readFileSync(buttonFile, "utf8") + "\n// mcp local edit\n";
+  fs.writeFileSync(buttonFile, mcpEdit);
+  const safe = await session.request(12, "tools/call", { name: "add", arguments: { components: ["button"] } });
+  assert.equal(safe.result.isError, undefined);
+  assert.equal(fs.readFileSync(buttonFile, "utf8"), mcpEdit);
+  assert.match(safe.result.content[0].text, /skipped src\/components\/button\.tsx/);
+  assert.match(safe.result.content[0].text, /unchanged src\/components\/ripple\.tsx/);
+  assert.match(safe.result.content[0].text, /overwrite/i);
+  const dryCall = await session.request(13, "tools/call", { name: "add", arguments: { components: ["button"], overwrite: true, dryRun: true } });
+  assert.match(dryCall.result.content[0].text, /would update src\/components\/button\.tsx/);
+  assert.equal(fs.readFileSync(buttonFile, "utf8"), mcpEdit);
+  const forcedCall = await session.request(14, "tools/call", { name: "add", arguments: { components: ["button"], overwrite: true } });
+  assert.match(forcedCall.result.content[0].text, /update src\/components\/button\.tsx/);
+  assert.notEqual(fs.readFileSync(buttonFile, "utf8"), mcpEdit);
 
   const bad = await session.request(8, "tools/call", { name: "add", arguments: { components: ["nope"] } });
   assert.equal(bad.result.isError, true);
@@ -296,8 +400,15 @@ try {
   assert.ok(listed.tools.some((tool) => tool.name === "add"));
   const called = await client.callTool({ name: "add", arguments: { components: ["button"] } });
   assert.notEqual(called.isError, true);
-  assert.match(called.content[0].text, /added src\/components\/button\.tsx/);
-  assert.equal(fs.readFileSync(path.join(sdkCwd, "src/components/button.tsx"), "utf8"), fs.readFileSync(path.join(root, "src/components/button.tsx"), "utf8"));
+  assert.match(called.content[0].text, /create src\/components\/button\.tsx/);
+  const sdkButton = path.join(sdkCwd, "src/components/button.tsx");
+  assert.equal(fs.readFileSync(sdkButton, "utf8"), fs.readFileSync(path.join(root, "src/components/button.tsx"), "utf8"));
+  // Default params must not overwrite a modified file.
+  fs.appendFileSync(sdkButton, "\n// sdk local edit\n");
+  const guarded = await client.callTool({ name: "add", arguments: { components: ["button"] } });
+  assert.notEqual(guarded.isError, true);
+  assert.match(guarded.content[0].text, /skipped src\/components\/button\.tsx/);
+  assert.match(fs.readFileSync(sdkButton, "utf8"), /sdk local edit/);
   const bad = await client.callTool({ name: "add", arguments: { components: ["nope"] } });
   assert.equal(bad.isError, true);
   assert.match(bad.content[0].text, /unknown/);
