@@ -21,7 +21,7 @@ release is tagged `vX.Y.Z`. `npx matwind add` copies component source from that 
 
 - Update `vite` to 6.4.6 (was 6.4.3) and `source-map-js` to 1.3.0 in the lockfile. This clears the two high-severity `npm audit` findings (dev server only; they never affected the published CLI). The `vite` range is now `^6.4.6`.
 
-## [1.4.1] - 2026-12-14
+## [1.4.1] - 2026-12-11
 
 Published to npm with provenance, from tag `v1.4.1`.
 Pull requests: [#1](https://github.com/kejie1/matwind/pull/1), [#2](https://github.com/kejie1/matwind/pull/2).
