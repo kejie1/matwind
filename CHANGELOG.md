@@ -9,17 +9,39 @@ release is tagged `vX.Y.Z`. `npx matwind add` copies component source from that 
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-14
+
+Pull requests: [#3](https://github.com/kejie1/matwind/pull/3), [#4](https://github.com/kejie1/matwind/pull/4), [#5](https://github.com/kejie1/matwind/pull/5), [#6](https://github.com/kejie1/matwind/pull/6), and the release PR.
+
+### Changed (behavior)
+
+- **`add` no longer overwrites files you edited.** An existing file that differs from matwind's version is skipped and listed in a `WARNING`; pass `--overwrite` (`-o`) to replace it. Files that already match are reported as `unchanged` (line-ending differences alone do not count). This covers shared helpers such as `lib/cn.ts` too. Earlier versions overwrote the files of the components you named without asking.
+- **Projects without `src/` now get the files at the project root** (`components/`, `lib/`, `material.css`). Earlier versions always wrote to `src/` and created it if missing. Use `--dir src` or `{ "dir": "src" }` in `matwind.json` for the old layout.
+- Unknown commands and options are errors instead of being ignored (`matwind add button --forse` fails, `matwind ad` fails).
+- Missing npm dependencies are only reported when they are not already in `package.json`, with the command for your package manager (`npm install`, `pnpm add`, `yarn add`, `bun add`).
+
 ### Added
 
-- `CHANGELOG.md` with a migration guide for 1.4.1.
-- GitHub Actions CI (`.github/workflows/ci.yml`): `npm ci`, `npm run build` and `npm run check` on Node 20 and 22 for every pull request and every push to `main`.
+- `add --overwrite` / `-o` and `add --dry-run` (show what would change, write nothing).
+- `matwind list [--json]`, `matwind --help` / `-h` / `help`, `matwind --version` / `-v`.
+- `add --dir <path>`, `matwind.json` `{ "dir": "..." }`, and auto-detection (`src/` if it exists, else the project root). An auto-detected directory is saved to `matwind.json` and printed, with how to change it. `--dry-run` and `--dir` never write `matwind.json`.
+- `add --install` installs missing npm dependencies with the detected package manager (`packageManager` field, else the nearest lockfile, else npm).
+- MCP tools `list_components` and `get_component` (read-only). The MCP `add` tool accepts `overwrite`, `dryRun`, `dir` and `install`; it never overwrites edited files or installs packages unless asked, and reports when it saved `matwind.json`.
+- `registry.json`, generated from `src/catalog.ts` with the TypeScript compiler (`npm run registry`, also run by `npm run build`) and committed, so each tag carries it. The CLI reads it instead of parsing `catalog.ts` with regular expressions; older tags without it still work through the old parser. `npm run check` fails when it is stale.
+- Component tests (`npm test`, Vitest + Testing Library + vitest-axe): keyboard behaviour and ARIA for `Select`, `Menu`, `Tabs` and `Slider`, real change events for `Checkbox`, `Switch` and `Radio`, and axe scans of every tested component.
+- GitHub Actions CI (`.github/workflows/ci.yml`): `npm ci`, `npm run build`, `npm run check` and `npm test` on Node 20 and 22 for every pull request and every push to `main`.
 - Dependabot (`.github/dependabot.yml`): weekly updates for npm and GitHub Actions. Minor and patch npm updates are grouped into one PR.
-- `cli/README.md`, so the npm page of `matwind` is no longer empty. `cli/package.json` gains `keywords`, `homepage` and `bugs`, and lists `README.md` in `files`.
-- Expanded root `README.md`: quick start, MCP setup, `MATWIND_REF` / `MATWIND_ROOT`, links.
+- `CHANGELOG.md`, an expanded root `README.md`, and `cli/README.md` so the npm page is no longer empty. `cli/package.json` gains `keywords`, `homepage` and `bugs`.
 
 ### Security
 
-- Update `vite` to 6.4.6 (was 6.4.3) and `source-map-js` to 1.3.0 in the lockfile. This clears the two high-severity `npm audit` findings (dev server only; they never affected the published CLI). The `vite` range is now `^6.4.6`.
+- Update `vite` to 6.4.6 (was 6.4.3) and `source-map-js` to 1.3.0 in the lockfile. This clears the two high-severity `npm audit` findings (dev server only; they never affected the published CLI).
+
+### Upgrading from 1.4.1
+
+- Nothing changes in the components themselves.
+- If your project has no `src/` and you want new components next to the ones 1.4.1 put in `src/`, create `matwind.json` with `{ "dir": "src" }` before running `add`, or pass `--dir src`.
+- To refresh a component you have not edited, just run `add` again. To replace one you edited, add `--overwrite` (try `--dry-run` first).
 
 ## [1.4.1] - 2026-12-11
 
@@ -98,5 +120,6 @@ npm i tailwind-merge
 
 Versions 1.1.0 to 1.4.0 (September 2026) added the Material 2 token set and ripple, the copy-paste components, the bilingual docs site with per-component playgrounds, `npx matwind add`, and the first `npx matwind mcp` server. They were not documented in a changelog; see the [git history](https://github.com/kejie1/matwind/commits/v1.4.0) for details.
 
-[Unreleased]: https://github.com/kejie1/matwind/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/kejie1/matwind/compare/v1.4.2...HEAD
+[1.4.2]: https://github.com/kejie1/matwind/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/kejie1/matwind/compare/v1.4.0...v1.4.1

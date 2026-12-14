@@ -17,15 +17,17 @@ matwind is not a dependency you import. The CLI copies the component source (Rea
 Requires Node 18+, and a React 18 project with Tailwind v4.
 
 ```bash
-npx matwind add button
-npm install tailwind-merge   # once; cn() uses it
+npx matwind list                    # see what is available
+npx matwind add button --install    # copy Button and install tailwind-merge if missing
 ```
 
-`add` writes into the current project:
+In a project with `src/`, `add` writes:
 
 - `src/components/`, the components you asked for plus the components they use
 - `src/lib/`, helpers such as `cn`
-- `src/material.css`, the Material 2 tokens (copied once)
+- `src/material.css`, the Material 2 tokens
+
+(Without `src/`, the same folders go to the project root. See [Target directory](#target-directory).)
 
 Import the CSS once, in your CSS entry:
 
@@ -41,11 +43,75 @@ import { Button } from "./components/button";
 <Button variant="contained">Save</Button>
 ```
 
-`cn` uses `tailwind-merge`, so a later utility wins: `className="px-2"` replaces a built-in `px-4`. You can add several components at once: `npx matwind add button dialog select`.
+`cn` uses `tailwind-merge`, so a later utility wins: `className="px-2"` replaces a built-in `px-4`.
+
+## CLI
+
+```bash
+npx matwind list                  # list every component (--json for JSON)
+npx matwind add button dialog     # copy components and the helpers they import
+npx matwind --help
+npx matwind --version
+```
+
+Unknown commands and options are errors, so a typo such as `--forse` fails instead of being ignored.
+
+### `add` options
+
+| Option | Effect |
+| --- | --- |
+| `-o, --overwrite` | Replace files that differ from matwind's version. Default: they are skipped, so your edits are kept. |
+| `--dry-run` | Show what would be created, updated, skipped or left unchanged. Writes and installs nothing. |
+| `--dir <path>` | Directory to copy into (also `--dir=path`). |
+| `--install` | Install missing npm dependencies with your package manager. |
+
+### Your edits are safe
+
+`add` never silently replaces a file you changed. For each file it reports one of:
+
+- `create`: the file did not exist and was written
+- `unchanged`: the file already matches matwind's version (line-ending differences alone count as unchanged, so Windows `autocrlf` is fine)
+- `skipped`: the file exists and differs; it is left alone and listed in a `WARNING` at the end
+- `update`: the file differed and `--overwrite` replaced it
+
+This applies to shared helpers such as `lib/cn.ts` and `material.css` as well as components. Run `add <component> --dry-run --overwrite` first to see what an overwrite would touch.
+
+### Target directory
+
+Decided in this order:
+
+1. `--dir <path>`
+2. `"dir"` in `matwind.json` at the project root, e.g. `{ "dir": "src/ui" }`
+3. `src/`, if it exists
+4. otherwise the project root (for example a Next.js `app/` project without `src/`)
+
+When the directory is auto-detected (steps 3 and 4), `add` saves it to `matwind.json` and prints a line such as:
+
+```text
+target directory: "src" (auto-detected: src/ exists), saved to matwind.json. To change it, edit "dir" in matwind.json or pass --dir <path>.
+```
+
+Later runs then follow `matwind.json`. `--dry-run` and `--dir` never write `matwind.json`; other keys already in the file are kept.
+
+Inside that directory `add` writes `components/`, `lib/` and `material.css`. Components import each other with relative paths, so any directory works. Import `material.css` once from your CSS entry; `add` prints the exact path the first time it creates it.
+
+> **Changed in 1.4.2:** earlier versions always wrote to `src/` and created it if missing. A project without `src/` now gets the files at the project root. Pass `--dir src` (or put `{ "dir": "src" }` in `matwind.json`) to keep the old layout.
+
+### npm dependencies
+
+If the components need npm packages (currently `tailwind-merge`) that are not in your `package.json`, `add` prints the install command for your package manager, e.g. `pnpm add tailwind-merge`. Packages you already have are not mentioned. With `--install` it runs the command for you (`--install --dry-run` only prints it). The package manager comes from the `packageManager` field in `package.json`, else the nearest lockfile (pnpm, yarn, bun or npm, searching parent directories for monorepos), else npm.
 
 ## MCP (for AI agents)
 
-`npx matwind mcp` runs a stdio MCP server (newline-delimited JSON-RPC) with one tool, `add`, which does the same as `npx matwind add` in the agent's working directory. Add this to your MCP client config (Cursor: `.cursor/mcp.json`; Claude Desktop: `claude_desktop_config.json`):
+`npx matwind mcp` runs a stdio MCP server (newline-delimited JSON-RPC) with three tools:
+
+| Tool | What it does |
+| --- | --- |
+| `list_components` | Lists every component with its title, group, npm dependencies and the components it uses. |
+| `get_component` | Returns a component's source and dependencies without writing anything. Arguments: `name` (required), `includeShared` (also return `lib/cn.ts`, `material.css` and other shared files; default false). |
+| `add` | Same as `npx matwind add` in the agent's working directory. Arguments: `components` (array of ids), `overwrite`, `dryRun`, `dir`, `install`. It never overwrites edited files unless `overwrite: true`, and installs npm dependencies only with `install: true`. When it auto-detects the directory it saves it to `matwind.json` and says so in the result. |
+
+Add this to your MCP client config (Cursor: `.cursor/mcp.json` in the project or `~/.cursor/mcp.json`; Claude Desktop: `claude_desktop_config.json`):
 
 ```json
 {
@@ -62,7 +128,9 @@ On Windows, if the client cannot start `npx` directly, use `"command": "cmd"` wi
 
 ## Where the source comes from
 
-`add` copies source from the git tag `v` + the CLI version in `cli/package.json` (for example `v1.4.1`), not from `main`, so a published CLI always copies the code it was released with. A missing tag is an error; there is no fallback to `main`. Two environment variables change that:
+`add`, `list` and the MCP tools read from the git tag `v` + the CLI version (for example `v1.4.2`), not from `main`, so a published CLI always copies the code it was released with. A missing tag is an error; there is no fallback to `main`.
+
+Each tag carries a generated `registry.json` listing every component, its files, the other components it uses and its npm dependencies. The CLI reads that file. For older tags without it (such as `v1.4.1`, used with `MATWIND_REF`) it falls back to parsing `src/catalog.ts` and following imports.
 
 | Variable | Effect |
 | --- | --- |
@@ -73,16 +141,20 @@ On Windows, if the client cannot start `npx` directly, use `"command": "cmd"` wi
 
 ```bash
 npm ci
-npm run dev      # docs site at http://localhost:5177/
-npm run build    # type-check and build the docs site
-npm run check    # test the CLI and the MCP server
+npm run dev        # docs site at http://localhost:5177/
+npm run build      # regenerate registry.json, type-check and build the docs site
+npm run check      # test the CLI and the MCP server (offline), and that registry.json is up to date
+npm test           # component tests: keyboard behaviour, ARIA and axe scans (Vitest + Testing Library)
+npm run registry   # regenerate registry.json from src/catalog.ts
 ```
+
+`registry.json` is generated from `src/catalog.ts` with the TypeScript compiler and committed, so every tag has it. Commit it whenever you add or change a component; `npm run check` (and CI) fails if it is stale. CI runs build, check and test on Node 20 and 22 for every pull request and push to `main`.
 
 Struck-through catalog names are out of scope (Autocomplete, Box, Grid, Stack, DatePicker, DataGrid, dark mode).
 
 ## Releasing
 
-Bump the version in `cli/package.json` and `package.json`, update [CHANGELOG.md](./CHANGELOG.md), then push a tag that matches: `git tag v1.2.3 && git push origin v1.2.3`. GitHub Actions publishes the CLI to npm.
+Bump the version in `cli/package.json` and `package.json` (`npm run check` verifies they match), move the [CHANGELOG.md](./CHANGELOG.md) entries under the new version, merge, then push a tag that matches: `git tag -a v1.2.3 -m v1.2.3 && git push origin v1.2.3`. GitHub Actions publishes the CLI to npm with provenance.
 
 ## License
 

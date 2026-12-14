@@ -86,7 +86,10 @@ assert.deepEqual([...dry.updated].sort(), [buttonRel, cnRel].sort());
 assert.equal(fs.readFileSync(buttonPath, "utf8"), edited);
 assert.equal(fs.readFileSync(cnPath, "utf8"), editedCn);
 const dryDir = fs.mkdtempSync(path.join(os.tmpdir(), "matwind-dry-"));
-const dryFresh = await add(["button"], { cwd: dryDir, dryRun: true, log() {} });
+const dryLog = [];
+const dryFresh = await add(["button"], { cwd: dryDir, dryRun: true, log: (l) => dryLog.push(l) });
+assert.equal(dryFresh.configSaved, false);
+assert.ok(dryLog.includes('would save target directory "." (auto-detected: no src/, using the project root) to matwind.json.'));
 // No src/ here, so auto-detect targets the project root.
 assert.ok(dryFresh.created.includes("components/button.tsx"));
 assert.deepEqual(fs.readdirSync(dryDir), []);
@@ -362,6 +365,10 @@ try {
   assert.match(called.result.content[0].text, /import "\.\/src\/material\.css"/);
   assert.ok(fs.existsSync(path.join(mcpCwd, "src/components/button.tsx")));
   assert.ok(fs.existsSync(path.join(mcpCwd, "src/components/ripple.tsx")));
+  // Auto-detected dir is saved and the result says so.
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(mcpCwd, "matwind.json"), "utf8")), { dir: "src" });
+  assert.match(called.result.content[0].text, /target directory: "src" \(auto-detected: src\/ exists\), saved to matwind\.json/);
+  assert.match(called.result.content[0].text, /Tell the user the components went to "src"/);
 
   const buttonFile = path.join(mcpCwd, "src/components/button.tsx");
   const mcpEdit = fs.readFileSync(buttonFile, "utf8") + "\n// mcp local edit\n";
@@ -665,6 +672,14 @@ for (const rel of ["components/select.tsx", "components/tabs.tsx", "components/r
 }
 assert.equal(exists(nextApp, "src"), false);
 assert.match(autoRoot.stdout, /import "\.\/material\.css"/);
+// The auto-detected choice is made visible and persisted.
+assert.deepEqual(JSON.parse(fs.readFileSync(path.join(nextApp, "matwind.json"), "utf8")), { dir: "." });
+assert.match(autoRoot.stdout, /target directory: "\." \(auto-detected: no src\/, using the project root\), saved to matwind\.json\. To change it, edit "dir" in matwind\.json or pass --dir <path>\./);
+assert.deepEqual(resolveTargetDir(nextApp), { dir: ".", from: "matwind.json" });
+// Once saved, later runs follow matwind.json and do not announce it again.
+const autoAgain = cli(["add", "button"], { cwd: nextApp });
+assert.equal(autoAgain.status, 0, autoAgain.stderr);
+assert.doesNotMatch(autoAgain.stdout, /saved to matwind\.json/);
 assertImportsResolve(nextApp);
 
 const viteApp = project("vite-src", { src: true });
@@ -675,16 +690,26 @@ assert.ok(exists(viteApp, "app/ui/components/dialog.tsx"));
 assert.ok(exists(viteApp, "app/ui/lib/cn.ts"));
 assert.ok(exists(viteApp, "app/ui/material.css"));
 assert.equal(fs.readdirSync(path.join(viteApp, "src")).length, 0, "--dir must win over src/");
+assert.equal(exists(viteApp, "matwind.json"), false, "--dir must not write matwind.json");
+assert.doesNotMatch(custom.stdout, /matwind\.json/);
 assert.match(custom.stdout, /create app\/ui\/components\/dialog\.tsx/);
 assertImportsResolve(path.join(viteApp, "app/ui"));
 const viteDefault = await add(["checkbox"], { cwd: viteApp, log() {} });
 assert.equal(viteDefault.dir, "src");
 assert.ok(viteDefault.created.includes("src/components/checkbox.tsx"));
+assert.equal(viteDefault.configSaved, true);
+assert.deepEqual(JSON.parse(fs.readFileSync(path.join(viteApp, "matwind.json"), "utf8")), { dir: "src" });
+// Other keys in an existing matwind.json without "dir" are kept.
+const otherCfg = project("other-config", { src: true, files: { "matwind.json": JSON.stringify({ note: "keep" }) } });
+assert.equal((await add(["chip"], { cwd: otherCfg, log() {} })).configSaved, true);
+assert.deepEqual(JSON.parse(fs.readFileSync(path.join(otherCfg, "matwind.json"), "utf8")), { note: "keep", dir: "src" });
 
 const configured = project("configured", { src: true, files: { "matwind.json": JSON.stringify({ dir: "src/ui" }) } });
 assert.deepEqual(resolveTargetDir(configured), { dir: "src/ui", from: "matwind.json" });
 const cfgAdd = await add(["chip"], { cwd: configured, log() {} });
 assert.ok(cfgAdd.created.includes("src/ui/components/chip.tsx"));
+assert.equal(cfgAdd.configSaved, false);
+assert.deepEqual(JSON.parse(fs.readFileSync(path.join(configured, "matwind.json"), "utf8")), { dir: "src/ui" });
 assert.deepEqual(resolveTargetDir(configured, "other"), { dir: "other", from: "--dir" });
 const badCfg = project("bad-config", { files: { "matwind.json": "{ nope" } });
 await assert.rejects(() => add(["button"], { cwd: badCfg, log() {} }), /matwind\.json: invalid JSON/);

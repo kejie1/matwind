@@ -1,6 +1,6 @@
 {
   "name": "matwind",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "Copy matwind Material 2 components into a React + Tailwind app",
   "keywords": [
     "react",
