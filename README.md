@@ -154,7 +154,13 @@ Struck-through catalog names are out of scope (Autocomplete, Box, Grid, Stack, D
 
 ## Releasing
 
-Bump the version in `cli/package.json` and `package.json` (`npm run check` verifies they match), move the [CHANGELOG.md](./CHANGELOG.md) entries under the new version, merge, then push a tag that matches: `git tag -a v1.2.3 -m v1.2.3 && git push origin v1.2.3`. GitHub Actions publishes the CLI to npm with provenance.
+Releases are automated with [release-please](https://github.com/googleapis/release-please):
+
+1. Write [Conventional Commit](https://www.conventionalcommits.org/) messages (or squash-merge titles): `feat: …` bumps the minor version, `fix: …` / `perf: …` bump the patch version, `feat!: …` or a `BREAKING CHANGE:` footer bumps the major version. `docs`, `chore`, `ci`, `test`, `refactor` and `build` commits are left out of the changelog and do not trigger a release on their own.
+2. On every push to `main`, release-please opens or updates a release PR (`chore: release X.Y.Z`) that bumps `package.json`, `package-lock.json` and `cli/package.json` and adds the new entries to [CHANGELOG.md](./CHANGELOG.md). It also runs CI on that PR. You can edit the PR before merging.
+3. Merging the release PR tags `vX.Y.Z`, creates the GitHub Release, and runs `publish.yml`, which builds, checks and publishes the CLI to npm with provenance.
+
+Manual fallback: bump the versions yourself (`npm run check` verifies they match), then push a matching tag (`git tag -a v1.2.3 -m v1.2.3 && git push origin v1.2.3`), or run **Publish to npm** from the Actions tab on the tag. `publish.yml` skips versions that are already on npm.
 
 ## License
 

@@ -1,12 +1,19 @@
 # 发布 CLI 包（cli/，npm 包名 matwind）到 npm。
 # 认证使用 npm Trusted Publishing（OIDC），不需要 NPM_TOKEN，也不需要两步验证码。
 # 前提：已在 npmjs.com → matwind → Settings → Trusted Publisher 里配置好本仓库和 publish.yml。
+#
+# 触发方式：
+# 1. 正常流程：合并 release PR 后，release-please.yml 用 "gh workflow run publish.yml --ref vX.Y.Z"
+#    在新 tag 上触发本工作流（workflow_dispatch）。
+# 2. 手动兜底：自己推 vX.Y.Z tag，或在 Actions 页面手动运行（Use workflow from 选 tag 或 main）。
+# 注意：npm 校验的是发起运行的工作流文件名，所以发布必须留在 publish.yml 里，也不要改成被别的
+# 工作流 workflow_call 调用，否则要去 npmjs.com 重新配置 Trusted Publisher。
 name: Publish to npm
 
 on:
   push:
     tags: ['v*'] # 推送 v1.2.3 这样的 tag 时自动发布
-  workflow_dispatch: # 也可以在 Actions 页面手动触发（发布当前分支上 cli/package.json 的版本）
+  workflow_dispatch: # 手动或由 release-please.yml 触发；在 tag 上运行时同样校验 tag 和版本一致
 
 permissions:
   id-token: write # OIDC 必需：让 npm 信任这个工作流

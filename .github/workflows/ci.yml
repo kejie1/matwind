@@ -1,10 +1,13 @@
 # Build and check on every pull request and on pushes to main.
+# workflow_dispatch lets release-please.yml run CI on its release PR branch (PRs opened with
+# GITHUB_TOKEN do not trigger pull_request workflows); you can also run it by hand from the Actions tab.
 name: CI
 
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
