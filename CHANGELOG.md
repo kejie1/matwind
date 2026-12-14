@@ -14,6 +14,7 @@ release is tagged `vX.Y.Z`. `npx matwind add` copies component source from that 
 ### Fixed
 
 - **`npx matwind` did nothing.** npx and npm install the CLI as a symlink (`node_modules/.bin/matwind`), and the entry-point check compared that symlink path with the module's real path, so every command exited silently with status 0. Affected 1.4.1 and 1.4.2. The CLI now compares real paths, and `npm run check` runs it through a symlinked bin.
+- `useRipple` (used by `Button` and other ripple components) cleared its fade-out timers only when they fired, so unmounting during a ripple set state on an unmounted component. Pending timers are now cleared on unmount. Re-run `npx matwind add <component>` (or edit `components/ripple.tsx`) to pick it up.
 
 ## [1.4.2] - 2026-12-14
 

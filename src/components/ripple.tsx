@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { computeRipple } from "../lib/ripple";
 import { cn } from "../lib/cn";
 
@@ -21,6 +21,15 @@ export function useRipple(disabled?: boolean) {
   const [ripples, setRipples] = useState<RippleMark[]>([]);
   const timers = useRef(new Map<number, number>());
   const nextId = useRef(0);
+
+  // Clear pending fade-out timers on unmount so they never set state on an unmounted component.
+  useEffect(() => {
+    const pending = timers.current;
+    return () => {
+      for (const t of pending.values()) window.clearTimeout(t);
+      pending.clear();
+    };
+  }, []);
 
   const start = useCallback(
     (event: PointerEvent | KeyboardEvent, center = false) => {
