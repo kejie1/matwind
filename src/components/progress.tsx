@@ -1,21 +1,22 @@
 import { forwardRef, type HTMLAttributes } from "react";
 import { cn } from "../lib/cn";
 
-type CircularProps = { size?: number; value?: number; className?: string };
+type CircularProps = Omit<HTMLAttributes<HTMLSpanElement>, "children"> & { size?: number; value?: number };
 
 export const CircularProgress = forwardRef<HTMLSpanElement, CircularProps>(function CircularProgress(
-  { size = 40, value, className },
+  { size = 40, value, className, style, ...rest },
   ref,
 ) {
   const determinate = value != null;
   const c = 2 * Math.PI * 20.2;
   return (
     <span
+      {...rest}
       ref={ref}
       role="progressbar"
       aria-valuenow={determinate ? Math.round(value) : undefined}
       className={cn("inline-flex text-[var(--md-primary)]", className)}
-      style={{ width: size, height: size }}
+      style={{ width: size, height: size, ...style }}
     >
       <svg className={cn("size-full", determinate ? "-rotate-90" : "md-spin")} viewBox="22 22 44 44">
         <circle

@@ -1,4 +1,4 @@
-import { createContext, forwardRef, useContext, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { createContext, forwardRef, useContext, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 import { useMergeRefs } from "../lib/ref";
 import { RippleLayer, useRipple } from "./ripple";
@@ -7,11 +7,11 @@ const Ctx = createContext<{ value: string; set: (v: string) => void } | null>(nu
 
 export const ToggleButtonGroup = forwardRef<
   HTMLDivElement,
-  { value: string; onChange: (value: string) => void; children: ReactNode }
->(function ToggleButtonGroup({ value, onChange, children }, ref) {
+  Omit<HTMLAttributes<HTMLDivElement>, "onChange"> & { value: string; onChange: (value: string) => void; children: ReactNode }
+>(function ToggleButtonGroup({ value, onChange, children, className, ...rest }, ref) {
   return (
     <Ctx.Provider value={{ value, set: onChange }}>
-      <div ref={ref} role="group" className="inline-flex overflow-hidden rounded-[var(--md-radius)]">
+      <div {...rest} ref={ref} role="group" className={cn("inline-flex overflow-hidden rounded-[var(--md-radius)]", className)}>
         {children}
       </div>
     </Ctx.Provider>
