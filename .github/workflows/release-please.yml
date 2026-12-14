@@ -1,0 +1,60 @@
+# 自动发版：每次推送到 main 时运行 release-please。
+# - 有新的 feat / fix / perf 等提交时，它会开一个（或更新已有的）release PR，里面改好版本号
+#   （package.json、package-lock.json、cli/package.json）并把这些提交写进 CHANGELOG.md。
+# - 合并 release PR 后，它会打 vX.Y.Z tag、建 GitHub Release，然后触发 publish.yml 发布到 npm。
+#
+# 为什么用 "gh workflow run publish.yml" 而不是 workflow_call：
+# - 用 GITHUB_TOKEN 创建的 tag 不会触发其他工作流，所以 publish.yml 的 "push tags" 触发器不会响应。
+# - npm Trusted Publishing 校验的是"发起运行的那个工作流文件"。如果用 workflow_call 从本文件调用
+#   publish.yml，npm 看到的是 release-please.yml，就得去 npmjs.com 改 Trusted Publisher 配置。
+# - 用 GITHUB_TOKEN 发出的 workflow_dispatch 是 GitHub 允许触发新运行的例外。这样 publish.yml
+#   在 tag 上作为独立运行启动，npm 看到的仍是 publish.yml，现有配置不用改。
+#
+# release PR 是 GITHUB_TOKEN 开的，pull_request 事件不会触发 CI，所以这里会在 release PR 的
+# 分支上手动触发 ci.yml，让 PR 上的检查（Build and check (Node 20/22)）照常出现。
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write # 打 tag、建 GitHub Release、推 release PR 分支
+  pull-requests: write # 开 / 更新 release PR
+  actions: write # gh workflow run（触发 ci.yml 和 publish.yml）
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+      # 合并 release PR 后：在新 tag 上触发 publish.yml（它会再跑一遍 build/check 并校验 tag 和版本一致）
+      - name: Publish to npm
+        if: ${{ steps.release.outputs.release_created == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+        run: |
+          gh workflow run publish.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG"
+          echo "::notice::Triggered publish.yml on $TAG"
+
+      # release PR 开好或更新后：在它的分支上跑 CI，满足分支保护的必需检查
+      - name: Run CI on the release PR
+        if: ${{ steps.release.outputs.pr != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_JSON: ${{ steps.release.outputs.pr }}
+        run: |
+          BRANCH=$(jq -r '.headBranchName' <<<"$PR_JSON")
+          echo "Release PR branch: $BRANCH"
+          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
+          echo "::notice::Triggered ci.yml on $BRANCH"
