@@ -23,7 +23,7 @@
   },
   "dependencies": {
     "react": "18.2.0",
-    "react-dom": "18.2.0",
+    "react-dom": "19.3.1",
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
@@ -37,7 +37,7 @@
     "@testing-library/user-event": "^14.6.15",
     "@types/node": "^22.20.8",
     "@types/react": "18.2.0",
-    "@types/react-dom": "18.2.0",
+    "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "axe-core": "^4.14.1",
     "jsdom": "^26.1.0",
