@@ -8,7 +8,7 @@ export const Stepper = forwardRef<HTMLOListElement, StepperProps>(function Stepp
   return (
     <ol ref={ref} className={cn("m-0 flex list-none items-center p-0", className)}>
       {steps.map((child, i) => (
-        <li key={i} className={cn("flex items-center", i < steps.length - 1 && "flex-1")}>
+        <li key={i} aria-current={i === activeStep ? "step" : undefined} className={cn("flex items-center", i < steps.length - 1 && "flex-1")}>
           {isValidElement(child)
             ? cloneElement(child as ReactElement<{ index?: number; active?: boolean; completed?: boolean }>, {
                 index: i,

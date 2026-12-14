@@ -37,7 +37,9 @@ export const CardMedia = forwardRef<HTMLElement, MediaProps>(function CardMedia(
     <div
       {...rest}
       ref={ref as Ref<HTMLDivElement>}
-      role="img"
+      // Named image only when there is alt text; otherwise it is decorative (role="img" needs a name).
+      role={alt ? "img" : undefined}
+      aria-label={alt || undefined}
       className={cn("block bg-cover bg-center bg-no-repeat", className)}
       style={{ backgroundImage: image ? `url(${image})` : undefined, ...rest.style }}
     />

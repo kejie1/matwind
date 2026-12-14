@@ -43,6 +43,7 @@ export const TransferList = forwardRef<HTMLDivElement, Props>(function TransferL
         <Button
           size="small"
           variant="outlined"
+          aria-label="Move selected right"
           disabled={!leftChecked.length}
           onClick={() => {
             onChange(
@@ -57,6 +58,7 @@ export const TransferList = forwardRef<HTMLDivElement, Props>(function TransferL
         <Button
           size="small"
           variant="outlined"
+          aria-label="Move selected left"
           disabled={!rightChecked.length}
           onClick={() => {
             onChange([...left, ...rightChecked], right.filter((x) => !rightChecked.includes(x)));

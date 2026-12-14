@@ -1,4 +1,4 @@
-import { forwardRef, type MouseEventHandler, type ReactNode } from "react";
+import { forwardRef, type KeyboardEvent, type MouseEventHandler, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 import { useMergeRefs } from "../lib/ref";
 import { RippleLayer, useRipple } from "./ripple";
@@ -29,6 +29,25 @@ export const Chip = forwardRef<HTMLSpanElement, ChipProps>(function Chip({
   const clickable = !!onClick;
   const ripple = useRipple(disabled || !clickable);
   const setRef = useMergeRefs(ripple.ref, ref);
+  const onKeyDown = (e: KeyboardEvent<HTMLSpanElement>) => {
+    if (clickable) ripple.bind.onKeyDown(e);
+    if (e.target !== e.currentTarget || disabled) return;
+    // A role="button" span gets no native activation: mirror <button> (Enter on keydown).
+    if (clickable && e.key === "Enter") {
+      e.preventDefault();
+      e.currentTarget.click();
+    } else if (clickable && e.key === " ") {
+      e.preventDefault(); // don't scroll; activate on keyup like a native button
+    } else if (onDelete && (e.key === "Backspace" || e.key === "Delete")) {
+      e.preventDefault();
+      onDelete();
+    }
+  };
+  const onKeyUp = (e: KeyboardEvent<HTMLSpanElement>) => {
+    if (clickable) ripple.bind.onKeyUp(e);
+    if (e.target !== e.currentTarget || disabled) return;
+    if (clickable && e.key === " ") e.currentTarget.click();
+  };
   return (
     <span
       role={clickable ? "button" : undefined}
@@ -38,8 +57,8 @@ export const Chip = forwardRef<HTMLSpanElement, ChipProps>(function Chip({
       onPointerDown={clickable ? ripple.bind.onPointerDown : undefined}
       onPointerUp={clickable ? ripple.bind.onPointerUp : undefined}
       onPointerCancel={clickable ? ripple.bind.onPointerCancel : undefined}
-      onKeyDown={clickable ? ripple.bind.onKeyDown : undefined}
-      onKeyUp={clickable ? ripple.bind.onKeyUp : undefined}
+      onKeyDown={onKeyDown}
+      onKeyUp={onKeyUp}
       className={cn(
         "relative inline-flex max-w-full items-center overflow-hidden border-0 align-middle",
         "text-[13px] leading-[1.4] tracking-[0.01em] text-[var(--md-text)]",
@@ -62,11 +81,26 @@ export const Chip = forwardRef<HTMLSpanElement, ChipProps>(function Chip({
       {onDelete ? (
         <span
           role="button"
-          tabIndex={0}
+          tabIndex={disabled ? undefined : 0}
+          aria-label="Delete"
           className="relative z-[1] mr-1 inline-flex cursor-pointer text-[var(--md-chip-delete)] hover:text-[var(--md-chip-delete-hover)]"
           onClick={(e) => {
             e.stopPropagation();
             onDelete();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " " || e.key === "Backspace" || e.key === "Delete") {
+              e.preventDefault();
+              e.stopPropagation();
+              if (e.key !== " ") onDelete();
+            }
+          }}
+          onKeyUp={(e) => {
+            if (e.key === " ") {
+              e.preventDefault();
+              e.stopPropagation();
+              onDelete();
+            }
           }}
         >
           <svg viewBox="0 0 24 24" fill="currentColor" className="size-[18px]" aria-hidden>

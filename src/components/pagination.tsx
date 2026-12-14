@@ -49,7 +49,7 @@ type PaginationProps = {
 export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagination({ count, page, onChange }, ref) {
   const pages = Array.from({ length: count }, (_, i) => i + 1);
   return (
-    <nav ref={ref} className="inline-flex items-center gap-1.5">
+    <nav ref={ref} aria-label="pagination" className="inline-flex items-center gap-1.5">
       <PageBtn ariaLabel="Go to previous page" disabled={page <= 1} onClick={() => onChange(page - 1)}>
         ‹
       </PageBtn>

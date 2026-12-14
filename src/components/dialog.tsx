@@ -1,10 +1,23 @@
-import { forwardRef, useEffect, useRef, type ReactNode } from "react";
+import { createContext, forwardRef, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 import { useMergeRefs } from "../lib/ref";
 
-export const DialogTitle = forwardRef<HTMLHeadingElement, { children: ReactNode }>(function DialogTitle({ children }, ref) {
+/** Lets DialogTitle name its Dialog (aria-labelledby) without the caller wiring ids. */
+const TitleCtx = createContext<{ id: string; register: (on: boolean) => void } | null>(null);
+
+export const DialogTitle = forwardRef<HTMLHeadingElement, { children: ReactNode; id?: string }>(function DialogTitle(
+  { children, id },
+  ref,
+) {
+  const ctx = useContext(TitleCtx);
+  const register = ctx?.register;
+  useLayoutEffect(() => {
+    if (!register || id) return;
+    register(true);
+    return () => register(false);
+  }, [register, id]);
   return (
-    <h2 ref={ref} className="m-0 px-6 pb-0 pt-4 text-xl font-medium leading-[1.6] tracking-[0.0075em]">
+    <h2 ref={ref} id={id ?? ctx?.id} className="m-0 px-6 pb-0 pt-4 text-xl font-medium leading-[1.6] tracking-[0.0075em]">
       {children}
     </h2>
   );
@@ -44,11 +57,24 @@ export const DialogContentText = forwardRef<HTMLParagraphElement, { children: Re
 });
 DialogContentText.displayName = "DialogContentText";
 
-type DialogProps = { open: boolean; onClose: () => void; children: ReactNode };
+type DialogProps = {
+  open: boolean;
+  onClose: () => void;
+  children: ReactNode;
+  "aria-label"?: string;
+  "aria-labelledby"?: string;
+  "aria-describedby"?: string;
+};
 
-export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(function Dialog({ open, onClose, children }, ref) {
+export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(function Dialog(
+  { open, onClose, children, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, "aria-describedby": ariaDescribedBy },
+  ref,
+) {
   const local = useRef<HTMLDialogElement>(null);
   const setRef = useMergeRefs(local, ref);
+  const titleId = useId();
+  const [hasTitle, setHasTitle] = useState(false);
+  const [title] = useState(() => ({ id: titleId, register: setHasTitle }));
 
   useEffect(() => {
     const el = local.current;
@@ -61,13 +87,16 @@ export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(function Dialog
     <dialog
       ref={setRef}
       className="md-dialog"
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy ?? (hasTitle && !ariaLabel ? titleId : undefined)}
+      aria-describedby={ariaDescribedBy}
       onClose={onClose}
       onClick={(e) => {
         if (e.target === local.current) onClose();
       }}
     >
       <div className="md-dialog-paper" onClick={(e) => e.stopPropagation()}>
-        {children}
+        <TitleCtx.Provider value={title}>{children}</TitleCtx.Provider>
       </div>
     </dialog>
   );
