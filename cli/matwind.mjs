@@ -350,6 +350,31 @@ export function resolveTargetDir(cwd, dirOption) {
   return { dir: ".", from: "auto" };
 }
 
+/**
+ * After auto-detection, remember the choice in matwind.json so the next add (and the user)
+ * can see where components go. Never written on --dry-run, or when --dir / matwind.json decided.
+ */
+function saveDetectedDir(cwd, target, dryRun) {
+  if (target.from !== "auto") return { saved: false, message: "" };
+  const why = target.dir === "src" ? "auto-detected: src/ exists" : "auto-detected: no src/, using the project root";
+  const how = 'To change it, edit "dir" in ' + CONFIG_FILE + " or pass --dir <path>.";
+  if (dryRun) {
+    return { saved: false, message: 'would save target directory "' + target.dir + '" (' + why + ") to " + CONFIG_FILE + "." };
+  }
+  const cfgPath = path.join(cwd, CONFIG_FILE);
+  let cfg = {};
+  if (fs.existsSync(cfgPath)) {
+    cfg = readJson(cfgPath);
+    // Not a JSON object: leave the user's file alone.
+    if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) return { saved: false, message: "" };
+  }
+  fs.writeFileSync(cfgPath, JSON.stringify({ ...cfg, dir: target.dir }, null, 2) + "\n");
+  return {
+    saved: true,
+    message: 'target directory: "' + target.dir + '" (' + why + "), saved to " + CONFIG_FILE + ". " + how,
+  };
+}
+
 /** Repo path "src/components/button.tsx" -> absolute destination under the target dir. */
 function destination(cwd, dir, repoFile) {
   const inner = repoFile.startsWith("src/") ? repoFile.slice(4) : repoFile;
@@ -517,6 +542,8 @@ export async function add(
         "\nRerun with --overwrite (-o) to replace them.",
     );
   }
+  const config = saveDetectedDir(cwd, target, dryRun);
+  if (config.message) log(config.message);
   if (!dryRun && stylesCreated) log(`import "./${stylesPath}" from your CSS entry (once).`);
 
   const dependencies = [...npm].sort();
@@ -548,6 +575,7 @@ export async function add(
     written: [...created, ...updated],
     dir: target.dir,
     dirFrom: target.from,
+    configSaved: config.saved,
     source: registry.source,
     dependencies,
     missingDependencies: missing,
@@ -609,7 +637,8 @@ const ADD_TOOL = {
       dir: {
         type: "string",
         description:
-          "Target directory relative to the project root. Default: matwind.json \"dir\", else src/ when it exists, else the project root.",
+          "Target directory relative to the project root. Default: matwind.json \"dir\", else src/ when it exists, else the project root. " +
+          "An auto-detected directory is saved to matwind.json (not on dryRun).",
       },
       install: {
         type: "boolean",
@@ -680,6 +709,9 @@ async function callTool(name, args = {}) {
       lines.push(line);
     },
   });
+  if (res.configSaved) {
+    lines.push('Tell the user the components went to "' + res.dir + '" and that this choice was saved in ' + CONFIG_FILE + ' (edit its "dir" to change it).');
+  }
   if (res.missingDependencies.length && !res.installed.length) {
     lines.push(`Tell the user to run "${res.installCommand}", or call add again with install: true.`);
   }
@@ -788,7 +820,8 @@ commands:
 add options:
   -o, --overwrite      replace files that differ from matwind's version (default: keep yours)
       --dry-run        show what would change; write and install nothing
-      --dir <path>     target directory (default: matwind.json "dir", else src/ if it exists, else .)
+      --dir <path>     target directory (default: matwind.json "dir", else src/ if it exists, else .;
+                       an auto-detected directory is saved to matwind.json)
       --install        install missing npm dependencies with your package manager
 
 list options:
