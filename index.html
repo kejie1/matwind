@@ -3,8 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("matwind-theme");
+          var d = t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+          var c = document.documentElement.classList;
+          c.add(d ? "dark" : "light");
+          c.remove(d ? "light" : "dark");
+        } catch (e) {}
+      })();
+    </script>
     <title>matwind — open-source Material components</title>
-    <meta name="description" content="Open-source Material 2 components. npx matwind add button copies source into your React app. MIT licensed. Looks like MUI 9.3.1 default light, without @mui/material." />
+    <meta name="description" content="Open-source Material 2 components. npx matwind add button copies source into your React app. MIT licensed. Looks like the MUI default Material 2 theme, light and dark, without @mui/material." />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f172a'/%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

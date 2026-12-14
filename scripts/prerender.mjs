@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const HOME_DESC =
-  "Open-source Material 2 components. npx matwind add button copies source into your React app. MIT licensed. Looks like MUI 9.3.1 default light, without @mui/material.";
+  "Open-source Material 2 components. npx matwind add button copies source into your React app. MIT licensed. Looks like the MUI default Material 2 theme, light and dark, without @mui/material.";
 
 const DOCS_DESC = {
   "/docs": "Open-source Material 2 components, MIT licensed. npx matwind add writes source into your project.",
@@ -45,7 +45,7 @@ function pages({ catalog, docsNav, items }) {
     out.push({
       path: `/${it.group.id}/${it.id}`,
       title: `${it.title} — ${brand}`,
-      description: `${it.title} for React + Tailwind. npx matwind add ${it.id}. MIT. Looks like MUI 9.3.1 default light.`,
+      description: `${it.title} for React + Tailwind. npx matwind add ${it.id}. MIT. Material 2 look, light and dark.`,
       h1: it.title,
     });
   }

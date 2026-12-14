@@ -34,7 +34,7 @@ export const SelectGroup = forwardRef<HTMLLIElement, { children: ReactNode }>(fu
     <li
       ref={ref}
       role="presentation"
-      className="pointer-events-none sticky top-0 z-[1] bg-white px-4 py-2 text-sm font-medium text-[var(--md-primary)]"
+      className="pointer-events-none sticky top-0 z-[1] bg-[var(--md-surface-8)] px-4 py-2 text-sm font-medium text-[var(--md-primary)]"
     >
       {children}
     </li>
@@ -71,7 +71,7 @@ export const MenuItem = forwardRef<HTMLButtonElement, ItemProps>(function MenuIt
         className={cn(
           "relative flex min-h-12 w-full items-center overflow-hidden border-0 bg-transparent px-4 text-left text-[1rem] leading-[1.5] tracking-[0.00938em]",
           "cursor-pointer text-[var(--md-text)] hover:bg-[var(--md-action-hover)] md-focus",
-          selected && "bg-[rgba(25,118,210,0.08)] text-[var(--md-primary)]",
+          selected && "bg-[var(--md-action-selected)] text-[var(--md-primary)]",
         )}
         onClick={() => onPick?.(value)}
       >

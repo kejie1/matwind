@@ -37,8 +37,8 @@ export const Switch = forwardRef<HTMLInputElement, Props>(function Switch(
           className={cn(
             "relative z-[1] rounded-full shadow-[var(--md-elev-1)]",
             small ? "size-4" : "size-5",
-            on ? "bg-[var(--md-primary)]" : "bg-white",
-            disabled && (on ? "bg-[color-mix(in_srgb,var(--md-primary)_38%,white)]" : "bg-[#f5f5f5]"),
+            on ? "bg-[var(--md-primary)]" : "bg-[var(--md-switch-thumb)]",
+            disabled && (on ? "bg-[color-mix(in_srgb,var(--md-primary)_38%,var(--md-surface))]" : "bg-[var(--md-switch-thumb-disabled)]"),
           )}
         />
       </span>
@@ -46,7 +46,7 @@ export const Switch = forwardRef<HTMLInputElement, Props>(function Switch(
         className={cn(
           "h-full w-full rounded-[7px]",
           "transition-[opacity,background-color] duration-[var(--md-duration-shortest)] ease-[var(--md-ease)]",
-          on ? "bg-[var(--md-primary)] opacity-50" : "bg-black opacity-[0.38]",
+          on ? "bg-[var(--md-primary)] opacity-50" : "bg-[var(--md-switch-track-off)] opacity-[0.38]",
           disabled && "opacity-[0.12]",
         )}
       />

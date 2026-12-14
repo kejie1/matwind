@@ -56,7 +56,7 @@ export const Popover = forwardRef<HTMLDivElement, PopoverProps>(function Popover
   return (
     <div
       ref={setBox}
-      className={cn("rounded-[var(--md-radius)] bg-white shadow-[var(--md-elev-8)]")}
+      className={cn("rounded-[var(--md-radius)] bg-[var(--md-surface-8)] text-[var(--md-text)] shadow-[var(--md-elev-8)]")}
       style={{ position: "fixed", top: place.bottom + 8, left: place.left, zIndex: 1300 }}
     >
       {children}

@@ -21,7 +21,7 @@ export const AppBar = forwardRef<HTMLElement, AppBarProps>(function AppBar(
         position === "sticky" && "sticky top-0 z-[1100]",
         position === "relative" && "relative",
         color === "primary" && "bg-[var(--md-primary)] text-[var(--md-primary-contrast)] shadow-[var(--md-elev-4)]",
-        color === "default" && "bg-[#f5f5f5] text-[var(--md-text)] shadow-[var(--md-elev-4)]",
+        color === "default" && "bg-[var(--md-app-bar-default)] text-[var(--md-text)] shadow-[var(--md-elev-4)]",
         color === "transparent" && "bg-transparent text-inherit",
         className,
       )}

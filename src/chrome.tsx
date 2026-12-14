@@ -3,6 +3,7 @@ import { catalog, docsNav, hrefOf, liveItems } from "./catalog";
 import { IconClose, IconMenu, IconSearch } from "./docs-ui";
 import { useLang, useSetLang, useT } from "./locale";
 import { NAME, REPO, VERSION } from "./repo";
+import { ThemeToggle } from "./theme";
 
 function Ico({ d, className }: { d: string; className?: string }) {
   return (
@@ -45,7 +46,7 @@ function LangSwitch() {
           aria-pressed={lang === l}
           onClick={() => setLang(l)}
           className={`cursor-pointer px-2.5 py-1.5 ${
-            lang === l ? "bg-slate-900 text-white" : "bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+            lang === l ? "bg-[var(--doc-invert)] text-[var(--doc-invert-ink)]" : "bg-[var(--doc-surface)] text-slate-500 hover:bg-slate-100 hover:text-slate-800"
           }`}
         >
           {l === "zh" ? "中" : "EN"}
@@ -69,11 +70,11 @@ export function Topbar({ path, onSearch }: { path: string; onSearch: () => void 
   const docs = path === "/" || path.startsWith("/docs");
   const comps = path === "/components" || catalog.some((g) => path === `/${g.id}` || path.startsWith(`/${g.id}/`));
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-slate-200 bg-[var(--doc-surface)]/90 backdrop-blur-md">
       <div className="flex h-16 items-center justify-between gap-4 px-4">
         <div className="flex items-center gap-8">
           <a href="/" className="group flex items-center gap-2.5 text-left no-underline">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-slate-900 text-white shadow-sm transition group-hover:scale-105">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-[var(--doc-invert)] text-[var(--doc-invert-ink)] shadow-sm transition group-hover:scale-105">
               <IconLayers />
             </span>
             <span>
@@ -113,7 +114,7 @@ export function Topbar({ path, onSearch }: { path: string; onSearch: () => void 
             </span>
             <span className="hidden sm:inline">{t("搜索组件...", "Search components...")}</span>
             <span className="sm:hidden">{t("搜索", "Search")}</span>
-            <kbd className="hidden rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-500 shadow-sm sm:inline-block">
+            <kbd className="hidden rounded border border-slate-200 bg-[var(--doc-surface)] px-1.5 py-0.5 font-mono text-[10px] text-slate-500 shadow-sm sm:inline-block">
               ⌘K
             </kbd>
           </button>
@@ -126,6 +127,7 @@ export function Topbar({ path, onSearch }: { path: string; onSearch: () => void 
           >
             <IconGitHub />
           </a>
+          <ThemeToggle />
           <LangSwitch />
         </div>
       </div>
@@ -165,7 +167,7 @@ export function SideNav({
 
   return (
     <aside
-      className={`doc-scroll z-30 w-64 overflow-y-auto border-r border-slate-200 bg-white px-4 py-6 ${
+      className={`doc-scroll z-30 w-64 overflow-y-auto border-r border-slate-200 bg-[var(--doc-surface)] px-4 py-6 ${
         mobile ? "fixed top-16 h-[calc(100vh-4rem)]" : "sticky top-16 hidden h-[calc(100vh-4rem)] lg:block"
       }`}
     >
@@ -283,9 +285,9 @@ export function SearchModal({ open, onClose }: { open: boolean; onClose: () => v
     return it.title.toLowerCase().includes(s) || it.group.title.toLowerCase().includes(s) || it.id.toLowerCase().includes(s);
   });
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4 backdrop-blur-[2px]" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-[2px]" onClick={onClose}>
       <div
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-[var(--doc-surface)] shadow-2xl"
         onClick={(e) => {
           if ((e.target as HTMLElement).closest("a")) return;
           e.stopPropagation();
@@ -339,7 +341,7 @@ export function SearchModal({ open, onClose }: { open: boolean; onClose: () => v
 export function MobileBar({ open, onToggle, label }: { open: boolean; onToggle: () => void; label: string }) {
   const t = useT();
   return (
-    <div className="sticky top-16 z-20 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-2 lg:hidden">
+    <div className="sticky top-16 z-20 flex items-center justify-between border-b border-slate-200 bg-[var(--doc-surface)] px-4 py-2 lg:hidden">
       <button
         type="button"
         onClick={onToggle}
@@ -354,5 +356,5 @@ export function MobileBar({ open, onToggle, label }: { open: boolean; onToggle: 
 }
 
 export function Backdrop({ onClick }: { onClick: () => void }) {
-  return <div onClick={onClick} className="fixed inset-0 z-20 bg-slate-900/30 backdrop-blur-[2px] lg:hidden" />;
+  return <div onClick={onClick} className="fixed inset-0 z-20 bg-black/30 backdrop-blur-[2px] lg:hidden" />;
 }

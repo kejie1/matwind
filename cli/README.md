@@ -1,6 +1,6 @@
 # matwind
 
-Copy Material 2 components into your React + Tailwind app. Like shadcn/ui, but Material: no Emotion, no `sx`, no `@mui/*`. Looks like `@mui/material` 9.3.1 default light.
+Copy Material 2 components into your React + Tailwind app. Like shadcn/ui, but Material: no Emotion, no `sx`, no `@mui/*`. Looks like the `@mui/material` default Material 2 theme, light and dark.
 
 - Docs and live demos: https://material-kit.huangchuandong520.workers.dev
 - Source and issues: https://github.com/kejie1/matwind

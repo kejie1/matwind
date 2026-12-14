@@ -1,47 +1,93 @@
 /* matwind — copy this file once. Docs chrome is not in here. */
+/*
+ * Theme. Light is the default. Dark follows Material 2 dark theme guidance:
+ * #121212 surfaces with white elevation overlays, desaturated (200-tone) colors,
+ * and on-surface text at 87% / 60% / 38% white.
+ *
+ * Every color token uses light-dark(), so the active palette follows the
+ * inherited color-scheme:
+ *   - class="dark" on <html> (or any ancestor)  -> dark
+ *   - class="light" on <html> (or any ancestor) -> light
+ *   - no class                                 -> follows prefers-color-scheme
+ * To keep an app light-only, put class="light" on <html>.
+ */
 :root {
-  --md-primary: #1976d2;
-  --md-primary-light: #42a5f5;
-  --md-primary-dark: #1565c0;
-  --md-primary-contrast: #fff;
-  --md-secondary: #9c27b0;
-  --md-secondary-dark: #7b1fa2;
-  --md-error: #d32f2e;
-  --md-error-dark: #c62828;
-  --md-error-contrast: #fff;
-  --md-success: #2e7d32;
-  --md-success-dark: #1b5e20;
-  --md-warning: #ed6c02;
-  --md-warning-dark: #e65100;
-  --md-info: #0288d1;
-  --md-info-dark: #01579b;
-  --md-alert-error-bg: #fdeded;
-  --md-alert-warning-bg: #fff4e5;
-  --md-alert-info-bg: #e5f6fd;
-  --md-alert-success-bg: #edf7ed;
+  color-scheme: light dark;
+  --md-primary: light-dark(#1976d2, #90caf9);
+  --md-primary-light: light-dark(#42a5f5, #e3f2fd);
+  --md-primary-dark: light-dark(#1565c0, #42a5f5);
+  --md-primary-contrast: light-dark(#fff, rgba(0, 0, 0, 0.87));
+  --md-secondary: light-dark(#9c27b0, #ce93d8);
+  --md-secondary-dark: light-dark(#7b1fa2, #ab47bc);
+  --md-secondary-contrast: light-dark(#fff, rgba(0, 0, 0, 0.87));
+  --md-error: light-dark(#d32f2e, #f44336);
+  --md-error-dark: light-dark(#c62828, #d32f2f);
+  --md-error-contrast: light-dark(#fff, rgba(0, 0, 0, 0.87));
+  --md-success: light-dark(#2e7d32, #66bb6a);
+  --md-success-dark: light-dark(#1b5e20, #388e3c);
+  --md-success-contrast: light-dark(#fff, rgba(0, 0, 0, 0.87));
+  --md-warning: light-dark(#ed6c02, #ffa726);
+  --md-warning-dark: light-dark(#e65100, #f57c00);
+  --md-warning-contrast: light-dark(#fff, rgba(0, 0, 0, 0.87));
+  --md-info: light-dark(#0288d1, #29b6f6);
+  --md-info-dark: light-dark(#01579b, #0288d1);
+  --md-info-contrast: light-dark(#fff, rgba(0, 0, 0, 0.87));
+  --md-alert-error-bg: light-dark(#fdeded, #160b0b);
+  --md-alert-warning-bg: light-dark(#fff4e5, #191207);
+  --md-alert-info-bg: light-dark(#e5f6fd, #071318);
+  --md-alert-success-bg: light-dark(#edf7ed, #0c130d);
+  --md-alert-error-text: light-dark(#c62828, #f4c7c7);
+  --md-alert-warning-text: light-dark(#e65100, #ffe2b7);
+  --md-alert-info-text: light-dark(#01579b, #b8e7fb);
+  --md-alert-success-text: light-dark(#1b5e20, #cce8cd);
   --md-rating: #faaf00;
-  --md-table-border: #e0e0e0;
-  --md-step-line: #bdbdbd;
-  --md-chip: #e0e0e0;
-  --md-avatar: #bdbdbd;
-  --md-skeleton: rgba(0, 0, 0, 0.11);
-  --md-text: rgba(0, 0, 0, 0.87);
-  --md-text-secondary: rgba(0, 0, 0, 0.6);
-  --md-text-disabled: rgba(0, 0, 0, 0.38);
-  --md-divider: rgba(0, 0, 0, 0.12);
-  --md-action-active: rgba(0, 0, 0, 0.54);
-  --md-action-hover: rgba(0, 0, 0, 0.04);
-  --md-action-disabled: rgba(0, 0, 0, 0.26);
-  --md-action-disabled-bg: rgba(0, 0, 0, 0.12);
-  --md-action-focus: rgba(0, 0, 0, 0.12);
+  --md-table-border: light-dark(#e0e0e0, #515151);
+  --md-step-line: light-dark(#bdbdbd, #757575);
+  --md-chip: light-dark(#e0e0e0, rgba(255, 255, 255, 0.16));
+  --md-chip-delete: light-dark(rgba(0, 0, 0, 0.26), rgba(255, 255, 255, 0.26));
+  --md-chip-delete-hover: light-dark(rgba(0, 0, 0, 0.4), rgba(255, 255, 255, 0.4));
+  --md-avatar: light-dark(#bdbdbd, #757575);
+  --md-avatar-text: #fff;
+  --md-skeleton: light-dark(rgba(0, 0, 0, 0.11), rgba(255, 255, 255, 0.13));
+  /* Surfaces. Dark adds the Material 2 white overlay per elevation (dp). */
+  --md-background: light-dark(#fff, #121212);
+  --md-background-subtle: light-dark(#fafafa, #121212);
+  --md-surface: light-dark(#fff, #121212);
+  --md-surface-1: light-dark(#fff, #1e1e1e);
+  --md-surface-2: light-dark(#fff, #232323);
+  --md-surface-4: light-dark(#fff, #272727);
+  --md-surface-6: light-dark(#fff, #2c2c2c);
+  --md-surface-8: light-dark(#fff, #2e2e2e);
+  --md-surface-16: light-dark(#fff, #353535);
+  --md-surface-24: light-dark(#fff, #383838);
+  --md-app-bar-default: light-dark(#f5f5f5, #272727);
+  --md-snackbar-bg: light-dark(#323232, #e0e0e0);
+  --md-snackbar-text: light-dark(#fff, rgba(0, 0, 0, 0.87));
+  --md-tooltip-bg: rgba(97, 97, 97, 0.92);
+  --md-tooltip-text: #fff;
+  --md-backdrop: rgba(0, 0, 0, 0.5);
+  --md-text: light-dark(rgba(0, 0, 0, 0.87), rgba(255, 255, 255, 0.87));
+  --md-text-secondary: light-dark(rgba(0, 0, 0, 0.6), rgba(255, 255, 255, 0.6));
+  --md-text-disabled: light-dark(rgba(0, 0, 0, 0.38), rgba(255, 255, 255, 0.38));
+  --md-divider: light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.12));
+  --md-action-active: light-dark(rgba(0, 0, 0, 0.54), rgba(255, 255, 255, 0.7));
+  --md-action-hover: light-dark(rgba(0, 0, 0, 0.04), rgba(255, 255, 255, 0.08));
+  --md-action-selected: light-dark(rgba(25, 118, 210, 0.08), rgba(144, 202, 249, 0.16));
+  --md-action-disabled: light-dark(rgba(0, 0, 0, 0.26), rgba(255, 255, 255, 0.3));
+  --md-action-disabled-bg: light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.12));
+  --md-action-focus: light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.12));
   --md-hover-opacity: 0.04;
-  --md-outlined-border: rgba(25, 118, 210, 0.5);
-  --md-outlined-border-error: rgba(211, 47, 47, 0.5);
-  --md-input-border: rgba(0, 0, 0, 0.23);
-  --md-filled-bg: rgba(0, 0, 0, 0.06);
-  --md-filled-bg-hover: rgba(0, 0, 0, 0.09);
-  --md-inherit-contained: #e0e0e0;
-  --md-inherit-contained-hover: #f5f5f5;
+  --md-outlined-border: light-dark(rgba(25, 118, 210, 0.5), rgba(144, 202, 249, 0.5));
+  --md-outlined-border-error: light-dark(rgba(211, 47, 47, 0.5), rgba(244, 67, 54, 0.5));
+  --md-input-border: light-dark(rgba(0, 0, 0, 0.23), rgba(255, 255, 255, 0.23));
+  --md-filled-bg: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.09));
+  --md-filled-bg-hover: light-dark(rgba(0, 0, 0, 0.09), rgba(255, 255, 255, 0.13));
+  --md-inherit-contained: light-dark(#e0e0e0, #424242);
+  --md-inherit-contained-hover: light-dark(#f5f5f5, #616161);
+  --md-group-divider: light-dark(rgba(255, 255, 255, 0.32), rgba(0, 0, 0, 0.24));
+  --md-switch-thumb: light-dark(#fff, #e0e0e0);
+  --md-switch-thumb-disabled: light-dark(#f5f5f5, #616161);
+  --md-switch-track-off: light-dark(#000, #fff);
   --md-radius: 4px;
   --md-ease: cubic-bezier(0.4, 0, 0.2, 1);
   --md-ease-out: cubic-bezier(0, 0, 0.2, 1);
@@ -63,7 +109,34 @@
     0px 6px 30px 5px rgba(0, 0, 0, 0.12);
   --md-elev-24: 0px 11px 15px -7px rgba(0, 0, 0, 0.2), 0px 24px 38px 3px rgba(0, 0, 0, 0.14),
     0px 9px 46px 8px rgba(0, 0, 0, 0.12);
-  --md-switch-track: rgba(0, 0, 0, 0.38);
+  --md-switch-track: light-dark(rgba(0, 0, 0, 0.38), rgba(255, 255, 255, 0.3));
+}
+
+.light {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+  --md-hover-opacity: 0.08;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --md-hover-opacity: 0.08;
+  }
+}
+
+/* `dark:` utilities: on under a .dark ancestor, or with a dark OS when no .light ancestor is set. */
+@custom-variant dark {
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:not(.light, .light *)) {
+      @slot;
+    }
+  }
 }
 
 /* ponytail: family only — `font: inherit` after Tailwind resets text-sm to 16px */
@@ -397,7 +470,8 @@ textarea {
   margin: 0;
   padding: 8px 0;
   list-style: none;
-  background: #fff;
+  background: var(--md-surface-8);
+  color: var(--md-text);
   border-radius: var(--md-radius);
   box-shadow: var(--md-elev-8);
   max-height: 40vh;
@@ -423,11 +497,12 @@ textarea {
 }
 
 .md-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--md-backdrop);
 }
 
 .md-dialog-paper {
-  background: #fff;
+  background: var(--md-surface-24);
+  color: var(--md-text);
   border-radius: var(--md-radius);
   box-shadow: var(--md-elev-24);
   max-width: 600px;
@@ -447,14 +522,15 @@ textarea {
 }
 
 .md-drawer::backdrop {
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--md-backdrop);
 }
 
 .md-drawer-paper {
   position: fixed;
   inset: 0 auto 0 0;
   width: 256px;
-  background: #fff;
+  background: var(--md-surface-16);
+  color: var(--md-text);
   box-shadow: var(--md-elev-16);
   overflow: auto;
 }
@@ -486,8 +562,8 @@ textarea {
   min-width: 288px;
   max-width: calc(100vw - 48px);
   padding: 6px 16px;
-  background: #323232;
-  color: #fff;
+  background: var(--md-snackbar-bg);
+  color: var(--md-snackbar-text);
   border-radius: var(--md-radius);
   box-shadow: var(--md-elev-6);
   font-size: 0.875rem;
@@ -509,8 +585,8 @@ textarea {
   position: absolute;
   z-index: 1500;
   pointer-events: none;
-  background: rgba(97, 97, 97, 0.92);
-  color: #fff;
+  background: var(--md-tooltip-bg);
+  color: var(--md-tooltip-text);
   font-size: 0.6875rem;
   line-height: 1.4;
   padding: 4px 8px;

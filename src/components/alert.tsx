@@ -4,10 +4,10 @@ import { cn } from "../lib/cn";
 type Severity = "error" | "warning" | "info" | "success";
 
 const skin: Record<Severity, string> = {
-  error: "bg-[var(--md-alert-error-bg)] text-[var(--md-error-dark)]",
-  warning: "bg-[var(--md-alert-warning-bg)] text-[var(--md-warning-dark)]",
-  info: "bg-[var(--md-alert-info-bg)] text-[var(--md-info-dark)]",
-  success: "bg-[var(--md-alert-success-bg)] text-[var(--md-success-dark)]",
+  error: "bg-[var(--md-alert-error-bg)] text-[var(--md-alert-error-text)]",
+  warning: "bg-[var(--md-alert-warning-bg)] text-[var(--md-alert-warning-text)]",
+  info: "bg-[var(--md-alert-info-bg)] text-[var(--md-alert-info-text)]",
+  success: "bg-[var(--md-alert-success-bg)] text-[var(--md-alert-success-text)]",
 };
 
 const ink: Record<Severity, string> = {
@@ -34,10 +34,10 @@ function Icon({ severity, className }: { severity: Severity; className?: string 
 }
 
 const filled: Record<Severity, string> = {
-  error: "bg-[var(--md-error)] text-white",
-  warning: "bg-[var(--md-warning)] text-white",
-  info: "bg-[var(--md-info)] text-white",
-  success: "bg-[var(--md-success)] text-white",
+  error: "bg-[var(--md-error)] text-[var(--md-error-contrast)]",
+  warning: "bg-[var(--md-warning)] text-[var(--md-warning-contrast)]",
+  info: "bg-[var(--md-info)] text-[var(--md-info-contrast)]",
+  success: "bg-[var(--md-success)] text-[var(--md-success-contrast)]",
 };
 
 export const AlertTitle = forwardRef<HTMLDivElement, { children: ReactNode; className?: string }>(function AlertTitle(
@@ -76,7 +76,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
         className,
       )}
     >
-      <Icon severity={severity} className={variant === "filled" ? "text-white" : undefined} />
+      <Icon severity={severity} className={variant === "filled" ? "text-inherit" : undefined} />
       <div className="min-w-0 flex-1 py-2">{children}</div>
       {onClose ? (
         <button

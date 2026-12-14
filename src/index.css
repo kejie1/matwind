@@ -16,7 +16,11 @@
   --doc-faint: #616161;
   --doc-line: #e0e0e0;
   --doc-hover: #f5f5f5;
-  --doc-accent: #1976d2;
+  --doc-subtle: #fafafa;
+  --doc-demo: #fafbfc;
+  --doc-invert: #0f172a;
+  --doc-invert-ink: #fff;
+  --doc-accent: #1565c0;
   --doc-radius: 4px;
   --doc-ease: cubic-bezier(0.4, 0, 0.2, 1);
   --doc-ease-out: cubic-bezier(0, 0, 0.2, 1);
@@ -24,6 +28,64 @@
   --z-nav: 30;
   --z-overlay: 40;
   --z-modal: 50;
+}
+
+/*
+ * Docs dark theme. The inline script in index.html always sets html.light or html.dark,
+ * so the docs chrome only keys off .dark. Library tokens (--md-*) follow color-scheme on their own.
+ * Docs chrome uses Tailwind slate/blue/purple/amber utilities; dark remaps those palette
+ * variables so the same classes stay readable (AA) on #121212 surfaces.
+ */
+html.dark {
+  --doc-bg: #121212;
+  --doc-surface: #1e1e1e;
+  --doc-rail: #1e1e1e;
+  --doc-ink: rgba(255, 255, 255, 0.87);
+  --doc-muted: #b0b6be;
+  --doc-faint: #a8adb3;
+  --doc-line: #3a3a3a;
+  --doc-hover: #2a2a2a;
+  --doc-subtle: #181818;
+  --doc-demo: #161616;
+  --doc-accent: #90caf9;
+  --doc-invert: #e2e8f0;
+  --doc-invert-ink: #0f172a;
+  --color-slate-50: #1a1d22;
+  --color-slate-100: #252a31;
+  --color-slate-200: #353b44;
+  --color-slate-300: #4a525e;
+  --color-slate-400: #97a3b4;
+  --color-slate-500: #a7b2c1;
+  --color-slate-600: #bcc5d1;
+  --color-slate-700: #cfd6df;
+  --color-slate-800: #e2e8f0;
+  --color-slate-900: #f1f5f9;
+  --color-slate-950: #f8fafc;
+  --color-blue-50: #16213a;
+  --color-blue-100: #1c2b4a;
+  --color-blue-200: #2b4170;
+  --color-blue-600: #6cb0ff;
+  --color-blue-700: #9cc8ff;
+  --color-purple-50: #2a1b3b;
+  --color-purple-300: #6d45a3;
+  --color-purple-700: #d8b4fe;
+  --color-amber-50: #332710;
+  --color-amber-600: #fbbf24;
+}
+
+/* Light docs chrome: secondary slate text one step darker so small labels pass AA on white. */
+html:not(.dark) {
+  --color-slate-400: oklch(55.4% 0.046 257.417);
+  --color-slate-500: oklch(44.6% 0.043 257.281);
+}
+
+/* Code panels are dark in both themes: keep slate tints that read on #0d1117 / #1e293b. */
+.md-code,
+.doc-code-dark {
+  --color-slate-300: oklch(86.9% 0.022 252.894);
+  --color-slate-400: oklch(70.4% 0.04 256.788);
+  --color-slate-500: oklch(70.4% 0.04 256.788);
+  --color-slate-700: oklch(37.2% 0.044 257.287);
 }
 
 html {
@@ -87,7 +149,7 @@ body {
   z-index: 100;
   padding: 0.5rem 0.75rem;
   background: var(--doc-accent);
-  color: #fff;
+  color: var(--doc-invert-ink);
   text-decoration: none;
   font-size: 0.875rem;
   font-weight: 500;
@@ -111,7 +173,7 @@ body {
   gap: 1rem;
   min-height: 4rem;
   padding: 0 1.5rem;
-  background: #fff;
+  background: var(--doc-surface);
   border-bottom: 1px solid var(--doc-line);
 }
 
@@ -205,7 +267,7 @@ body {
   height: calc(100dvh - 4rem);
   overflow: auto;
   padding: 1rem 0.75rem 3rem;
-  background: #fff;
+  background: var(--doc-surface);
   border-right: 1px solid var(--doc-line);
   overscroll-behavior: contain;
 }
@@ -258,7 +320,7 @@ body {
 .doc-main {
   min-width: 0;
   flex: 1;
-  background: #fff;
+  background: var(--doc-surface);
 }
 
 .doc-article {
@@ -352,7 +414,7 @@ body {
 
 .doc-cta-fill {
   background: var(--doc-accent);
-  color: #fff;
+  color: var(--doc-invert-ink);
   box-shadow: var(--md-elev-2);
 }
 
@@ -363,7 +425,7 @@ body {
 .doc-cta-line {
   border: 1px solid var(--md-outlined-border);
   color: var(--doc-accent);
-  background: #fff;
+  background: var(--doc-surface);
 }
 
 .doc-cta-line:hover {
@@ -405,7 +467,7 @@ body {
   padding: 0.5rem 0.85rem;
   border: 1px solid var(--doc-line);
   border-radius: var(--doc-radius);
-  background: #fff;
+  background: var(--doc-surface);
   font-size: 0.875rem;
   color: var(--doc-ink);
   text-decoration: none;
@@ -428,7 +490,7 @@ body {
   margin: 0;
   padding: 0;
   border: 0;
-  background: #fff;
+  background: var(--doc-surface);
 }
 
 .doc-sheet::backdrop {
@@ -455,7 +517,7 @@ body {
 }
 
 .doc-hero {
-  background: #fff;
+  background: var(--doc-surface);
   border-bottom: 1px solid var(--doc-line);
 }
 
@@ -502,7 +564,7 @@ body {
 .doc-specimen {
   align-self: center;
   padding: 1.5rem;
-  background: #fafafa;
+  background: var(--doc-subtle);
   border: 1px solid var(--doc-line);
   border-radius: var(--doc-radius);
 }
@@ -534,7 +596,7 @@ body {
   padding: 1.1rem 1.15rem;
   border: 1px solid var(--doc-line);
   border-radius: var(--doc-radius);
-  background: #fff;
+  background: var(--doc-surface);
 }
 
 .doc-step strong {

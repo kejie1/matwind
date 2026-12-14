@@ -2,7 +2,7 @@
 
 Open-source Material 2 components you copy into a React + Tailwind app, in the style of shadcn/ui.
 
-Looks like [`@mui/material`](https://mui.com/material-ui/) **9.3.1 default light**. No Emotion, no `sx`, no `@mui/*`. **MIT licensed.**
+Looks like the [`@mui/material`](https://mui.com/material-ui/) **default Material 2 theme**, with **light and dark** modes. No Emotion, no `sx`, no `@mui/*`. **MIT licensed.**
 
 - **Docs and live demos:** https://material-kit.huangchuandong520.workers.dev
 - **Changelog and migration notes:** [CHANGELOG.md](./CHANGELOG.md)
@@ -44,6 +44,18 @@ import { Button } from "./components/button";
 ```
 
 `cn` uses `tailwind-merge`, so a later utility wins: `className="px-2"` replaces a built-in `px-4`.
+
+## Dark mode
+
+`material.css` ships light and dark tokens (Material 2 dark: `#121212` surfaces with elevation overlays, desaturated colors). Each color is `light-dark(light, dark)`, so:
+
+| Markup | Result |
+| --- | --- |
+| `<html class="dark">` (or any ancestor) | dark |
+| `<html class="light">` | light, ignores the OS |
+| no class | follows `prefers-color-scheme` |
+
+Tailwind `dark:` utilities follow the same rules. When you change a color, set both: `--md-primary: light-dark(#1976d2, #90caf9);`
 
 ## CLI
 

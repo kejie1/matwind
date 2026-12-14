@@ -12,7 +12,7 @@ export const ButtonGroup = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElem
         "inline-flex",
         "[&>button]:rounded-none [&>button:first-child]:rounded-l-[var(--md-radius)] [&>button:last-child]:rounded-r-[var(--md-radius)]",
         variant === "contained" &&
-          "rounded-[var(--md-radius)] shadow-[var(--md-elev-2)] [&>button]:shadow-none [&>button]:hover:shadow-none [&>button]:active:shadow-none [&>button:not(:last-child)]:border-r [&>button:not(:last-child)]:border-[rgba(255,255,255,0.32)]",
+          "rounded-[var(--md-radius)] shadow-[var(--md-elev-2)] [&>button]:shadow-none [&>button]:hover:shadow-none [&>button]:active:shadow-none [&>button:not(:last-child)]:border-r [&>button:not(:last-child)]:border-[var(--md-group-divider)]",
         variant === "outlined" && "[&>button]:-ml-px [&>button:first-child]:ml-0",
         variant === "text" && "[&>button]:-ml-px [&>button:first-child]:ml-0",
           className,

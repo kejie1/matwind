@@ -2,7 +2,22 @@ import type { ReactNode } from "react";
 import { Api, Code, CopyButton, Page } from "../docs-ui";
 import { NAME, REPO } from "../repo";
 import { useLang, useT } from "../locale";
-import { formatBundle, KERNEL, sources } from "../sources";
+import materialCss from "../material.css?raw";
+import rippleTsx from "../components/ripple.tsx?raw";
+import cnTs from "../lib/cn.ts?raw";
+import rippleTs from "../lib/ripple.ts?raw";
+
+
+// Only the files these pages copy; the full source map (src/sources.ts) loads with component pages.
+const kernelBundle = (
+  [
+    ["cn.ts", cnTs],
+    ["ripple.ts", rippleTs],
+    ["ripple.tsx", rippleTsx],
+  ] as const
+)
+  .map(([file, src]) => `// ===== ${file} =====\n${src.trimEnd()}`)
+  .join("\n\n");
 
 function H2({ children }: { children: ReactNode }) {
   return <h2 className="doc-h2">{children}</h2>;
@@ -45,15 +60,15 @@ export function IntroPage() {
       <H2>{t("这是什么", "What this is")}</H2>
       {lang === "zh" ? (
         <P>
-          matwind 是一个开源仓库：皮肤对齐 <code className="font-mono text-[13px]">@mui/material</code> 9.3.1 的{" "}
-          <strong className="font-medium text-[var(--doc-ink)]">default light</strong>（Material 2）。组件是普通 React + Tailwind
+          matwind 是一个开源仓库：皮肤对齐 <code className="font-mono text-[13px]">@mui/material</code> 的{" "}
+          <strong className="font-medium text-[var(--doc-ink)]">默认主题</strong>（Material 2），自带浅色和深色。组件是普通 React + Tailwind
           className，源文件在 <code className="font-mono text-[13px]">src/components/</code>。
           <code className="font-mono text-[13px]">npx matwind add button</code> 写进当前项目，文件归你改。
         </P>
       ) : (
         <P>
-          matwind is an open-source repo. Skin matches <code className="font-mono text-[13px]">@mui/material</code> 9.3.1{" "}
-          <strong className="font-medium text-[var(--doc-ink)]">default light</strong> (Material 2). Components are plain React +
+          matwind is an open-source repo. Skin matches the <code className="font-mono text-[13px]">@mui/material</code>{" "}
+          <strong className="font-medium text-[var(--doc-ink)]">default theme</strong> (Material 2), light and dark. Components are plain React +
           Tailwind className. Source lives in <code className="font-mono text-[13px]">src/components/</code>.{" "}
           <code className="font-mono text-[13px]">npx matwind add button</code> writes it into your app — it's yours to edit.
         </P>
@@ -75,7 +90,7 @@ export function IntroPage() {
         rows={[
           [t("安装", "Install"), "npx matwind add", "npm @mui/material", "npx shadcn add"],
           [t("样式", "Style"), "className + CSS " + t("变量", "variables"), "Emotion / sx", "className + CSS " + t("变量", "variables")],
-          [t("皮肤", "Skin"), "MUI default light", t("你选的 theme", "Your theme"), t("你选的 theme", "Your theme")],
+          [t("皮肤", "Skin"), t("MUI 默认主题（浅色 + 深色）", "MUI default theme (light + dark)"), t("你选的 theme", "Your theme"), t("你选的 theme", "Your theme")],
           [t("依赖", "Deps"), "React + Tailwind", "Emotion、@mui/*", "Radix + Tailwind"],
           [t("覆盖", "Override"), "className；" + t("动态值用", "dynamic values via") + " style", "sx / styled", "className"],
         ]}
@@ -100,7 +115,7 @@ export function IntroPage() {
           {t("不用 Box / Grid / Stack：布局用 Tailwind 的 ", "No Box / Grid / Stack: layout with Tailwind ")}
           <code className="font-mono text-[13px]">flex</code> / <code className="font-mono text-[13px]">grid</code>。
         </li>
-        <li>{t("不做 Autocomplete、DatePicker、DataGrid、dark mode。", "No Autocomplete, DatePicker, DataGrid, or dark mode.")}</li>
+        <li>{t("不做 Autocomplete、DatePicker、DataGrid。", "No Autocomplete, DatePicker, or DataGrid.")}</li>
       </Ul>
 
       <H2>{t("下一步", "Next")}</H2>
@@ -222,7 +237,7 @@ npx matwind add button dialog`}</Code>
       )}
       <div className="mt-3">
         <CopyButton
-          text={sources["material.css"]}
+          text={materialCss}
           label={t("复制 material.css", "Copy material.css")}
           className="inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-solid border-[var(--doc-line)] px-2.5 text-[13px] text-[var(--md-primary)] hover:bg-[var(--doc-hover)]"
         />
@@ -259,7 +274,7 @@ npx matwind add button dialog`}</Code>
       )}
       <div className="mt-3">
         <CopyButton
-          text={formatBundle([...KERNEL])}
+          text={kernelBundle}
           label={t("复制共享核", "Copy kernel")}
           className="inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-solid border-[var(--doc-line)] px-2.5 text-[13px] text-[var(--md-primary)] hover:bg-[var(--doc-hover)]"
         />
@@ -571,10 +586,11 @@ export function ThemingPage() {
       )}
       <div className="mt-4">
         <Code label="material.css">{`:root {
-  --md-primary: #1976d2;
-  --md-primary-dark: #1565c0;
-  --md-primary-contrast: #fff;
-  --md-error: #d32f2e;
+  /* light-dark(light, dark): see Dark mode below */
+  --md-primary: light-dark(#1976d2, #90caf9);
+  --md-primary-dark: light-dark(#1565c0, #42a5f5);
+  --md-primary-contrast: light-dark(#fff, rgba(0, 0, 0, 0.87));
+  --md-error: light-dark(#d32f2e, #f44336);
   --md-radius: 4px;
 }`}</Code>
       </div>
@@ -598,6 +614,7 @@ export function ThemingPage() {
           ["--md-error / -dark / -contrast", t("错误色", "Error")],
           ["--md-text / -secondary / -disabled", t("正文、次要、禁用字色", "Body, secondary, disabled text")],
           ["--md-divider", t("分割线、边框", "Dividers and borders")],
+          ["--md-surface / -1 / -8 / -24 / …", t("Paper、Menu、Dialog 背景；深色下按高度变亮", "Paper, Menu, Dialog backgrounds; lighter with elevation in dark")],
           ["--md-action-hover / -disabled / -disabled-bg", t("悬停层、禁用", "Hover overlay, disabled")],
           ["--md-radius", t("默认圆角 4px（MUI 默认）", "Default radius 4px (MUI default)")],
           ["--md-elev-2 / -4 / -8 / …", t("contained 按钮和 Paper 的阴影", "Contained button and Paper shadows")],
@@ -634,16 +651,52 @@ export function ThemingPage() {
 <Paper style={{ maxWidth: 480 }}>OK</Paper>`}</Code>
       </div>
 
-      <H2>{t("没有 dark mode", "No dark mode")}</H2>
+      <H2>{t("深色模式", "Dark mode")}</H2>
       {lang === "zh" ? (
         <P>
-          不提供 <code className="font-mono text-[13px]">.dark</code> 一套变量。你要暗色就自己加一组 token 并改根节点 class，这是你的主题，不是
-          matwind 的范围。
+          <code className="font-mono text-[13px]">material.css</code> 自带一套 Material 2 深色 token：表面是 <code className="font-mono text-[13px]">#121212</code>，越高的层（Menu、Dialog、Drawer）叠一层白色变亮；主色等换成去饱和的
+          200 色阶；文字按 87% / 60% / 38% 白色。每个颜色变量都写成 <code className="font-mono text-[13px]">light-dark(浅色, 深色)</code>，跟着继承下来的{" "}
+          <code className="font-mono text-[13px]">color-scheme</code> 走，所以组件不用改。
         </P>
       ) : (
         <P>
-          There is no <code className="font-mono text-[13px]">.dark</code> token set. If you want dark, add your own tokens and
-          a root class — that's your theme, not matwind.
+          <code className="font-mono text-[13px]">material.css</code> ships a Material 2 dark token set: <code className="font-mono text-[13px]">#121212</code> surfaces that get lighter with elevation (Menu,
+          Dialog, Drawer), desaturated 200-tone colors, and text at 87% / 60% / 38% white. Every color token is{" "}
+          <code className="font-mono text-[13px]">light-dark(light, dark)</code> and follows the inherited <code className="font-mono text-[13px]">color-scheme</code>, so components need no changes.
+        </P>
+      )}
+      <Api
+        head={[t("写法", "Markup"), t("结果", "Result")]}
+        rows={[
+          ['<html class="dark">', t("强制深色（也可以放在任意祖先元素上，只让一块区域变深）", "Force dark (works on any ancestor too, for a dark region)")],
+          ['<html class="light">', t("强制浅色，不跟随系统", "Force light, ignore the OS")],
+          [t("不加 class", "No class"), t("跟随系统 prefers-color-scheme", "Follow the OS prefers-color-scheme")],
+        ]}
+      />
+      <P>
+        {t(
+          "Tailwind 的 dark: 前缀也能用：有 .dark 祖先时生效，或者系统是深色且没有 .light 祖先时生效。",
+          "Tailwind dark: utilities work too: on under a .dark ancestor, or when the OS is dark and no .light ancestor is set.",
+        )}
+      </P>
+      <div className="mt-4">
+        <Code label="tsx">{`// toggle: persist the choice yourself
+document.documentElement.classList.toggle("dark", isDark);
+document.documentElement.classList.toggle("light", !isDark);
+
+<div className="bg-white dark:bg-[var(--md-surface)]">…</div>`}</Code>
+      </div>
+      {lang === "zh" ? (
+        <P>
+          改主题色时两种模式一起写：<code className="font-mono text-[13px]">--md-primary: light-dark(#1976d2, #90caf9);</code>。只想要浅色的老项目，在{" "}
+          <code className="font-mono text-[13px]">{"<html>"}</code> 上加 <code className="font-mono text-[13px]">class="light"</code> 就和以前一样。深色下的卡片、菜单背景用 <code className="font-mono text-[13px]">--md-surface-1</code> …{" "}
+          <code className="font-mono text-[13px]">--md-surface-24</code>，数字是高度（dp）。
+        </P>
+      ) : (
+        <P>
+          When you change a color, set both modes: <code className="font-mono text-[13px]">--md-primary: light-dark(#1976d2, #90caf9);</code>. To stay light-only, put{" "}
+          <code className="font-mono text-[13px]">class="light"</code> on <code className="font-mono text-[13px]">{"<html>"}</code>. Raised backgrounds use <code className="font-mono text-[13px]">--md-surface-1</code> … <code className="font-mono text-[13px]">--md-surface-24</code>{" "}
+          (the number is the elevation in dp).
         </P>
       )}
       <Pager prev={{ href: "/docs/usage", title: t("用法", "Usage") }} next={{ href: "/components", title: t("组件", "Components") }} />

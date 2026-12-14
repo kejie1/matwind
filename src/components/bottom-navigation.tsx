@@ -11,7 +11,7 @@ export const BottomNavigation = forwardRef<
 >(function BottomNavigation({ value, onChange, children, className }, ref) {
   return (
     <Ctx.Provider value={{ value, set: onChange }}>
-      <div ref={ref} className={cn("flex h-14 justify-center bg-white", className)}>
+      <div ref={ref} className={cn("flex h-14 justify-center bg-[var(--md-surface)]", className)}>
         {children}
       </div>
     </Ctx.Provider>

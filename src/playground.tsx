@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Switch } from "./components/switch";
 import { Tab, Tabs } from "./components/tabs";
-import { Code, SourceFiles } from "./docs-ui";
+import { Code } from "./docs-ui";
+import { SourceFiles } from "./source-files";
 import { useT } from "./locale";
 
 export type Pair = [string, string];
@@ -78,7 +79,7 @@ export function Playground({ spec }: { spec: PlaygroundSpec }) {
   const knobs = spec.controls.length > 0;
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-[var(--doc-surface)] shadow-sm">
       <div className="matwind border-b border-slate-200 px-2">
         <Tabs value={tab} onChange={setTab}>
           <Tab value="preview" label={t("预览", "Preview")} />
@@ -93,7 +94,7 @@ export function Playground({ spec }: { spec: PlaygroundSpec }) {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12">
           <div
-            className={`flex min-h-[340px] flex-col justify-between bg-[#fafbfc] p-6 ${
+            className={`flex min-h-[340px] flex-col justify-between bg-[var(--doc-demo)] p-6 ${
               knobs ? "border-b border-slate-200 lg:col-span-7 lg:border-b-0 lg:border-r" : "lg:col-span-12"
             }`}
           >
@@ -120,7 +121,7 @@ export function Playground({ spec }: { spec: PlaygroundSpec }) {
             </div>
           </div>
           {knobs ? (
-            <div className="space-y-5 bg-white p-6 lg:col-span-5">
+            <div className="space-y-5 bg-[var(--doc-surface)] p-6 lg:col-span-5">
               <div className="flex items-center gap-2 border-b border-slate-100 pb-2 text-xs font-bold uppercase tracking-wider text-slate-900">
                 <span className="text-blue-600">
                   <IconSliders />
