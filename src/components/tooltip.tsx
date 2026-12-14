@@ -1,4 +1,4 @@
-import { cloneElement, forwardRef, isValidElement, useId, useState, type ReactElement, type ReactNode } from "react";
+import { cloneElement, forwardRef, isValidElement, useEffect, useId, useState, type ReactElement, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 
 type Props = {
@@ -10,6 +10,15 @@ type Props = {
 export const Tooltip = forwardRef<HTMLSpanElement, Props>(function Tooltip({ title, placement = "top", children }, ref) {
   const id = useId();
   const [on, setOn] = useState(false);
+  // WCAG 1.4.13: a hover/focus tooltip must be dismissible without moving the pointer or focus.
+  useEffect(() => {
+    if (!on) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOn(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [on]);
   let child = children;
   if (on && isValidElement(children)) {
     const prev = (children.props as { "aria-describedby"?: string })["aria-describedby"];
