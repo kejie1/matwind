@@ -54,7 +54,8 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Prop
   const [inner, setInner] = useState(String(defaultValue ?? ""));
   const current = value !== undefined ? String(value) : inner;
   const shrink = focused || current.length > 0 || !!startAdornment;
-  const inputId = id ?? (label.replace(/\s+/g, "-").toLowerCase() || "field");
+  // useId, not a slug of the label: two fields with the same label must not share an id.
+  const inputId = id ?? `${uid}-input`;
   const helperId = helperText ? `${uid}-helper` : undefined;
   const describedBy = [helperId, ariaDescribedBy].filter(Boolean).join(" ") || undefined;
 
