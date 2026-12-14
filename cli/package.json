@@ -2,6 +2,17 @@
   "name": "matwind",
   "version": "1.4.1",
   "description": "Copy matwind Material 2 components into a React + Tailwind app",
+  "keywords": [
+    "react",
+    "tailwind",
+    "tailwindcss",
+    "material",
+    "material-design",
+    "components",
+    "cli",
+    "mcp",
+    "shadcn"
+  ],
   "bin": {
     "matwind": "matwind.mjs"
   },
@@ -12,7 +23,15 @@
     "url": "git+https://github.com/kejie1/matwind.git",
     "directory": "cli"
   },
-  "files": ["matwind.mjs", "package.json"],
+  "homepage": "https://material-kit.huangchuandong520.workers.dev",
+  "bugs": {
+    "url": "https://github.com/kejie1/matwind/issues"
+  },
+  "files": [
+    "matwind.mjs",
+    "README.md",
+    "package.json"
+  ],
   "engines": {
     "node": ">=18"
   },
