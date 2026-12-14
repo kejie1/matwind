@@ -28,7 +28,8 @@ export const BottomNavigationAction = forwardRef<HTMLButtonElement, { value: str
     return (
       <button
         type="button"
-        aria-selected={selected}
+        // aria-selected is only valid on tab/option/row-like roles, not on a button.
+        aria-current={selected ? "page" : undefined}
         ref={setRef}
         {...ripple.bind}
         onClick={() => g?.set(value)}
