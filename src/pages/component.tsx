@@ -1,12 +1,21 @@
 import { Api, Code } from "../docs-ui";
 import { useT } from "../locale";
 import { Playground } from "../playground";
-import { previews } from "../previews";
+import { useEffect, useState } from "react";
+import { cachedPreviews, loadPreviews, type PreviewMap } from "../previews";
 import type { CatalogGroup, CatalogItem } from "../catalog";
 
 export function ComponentPage({ group, item }: { group: CatalogGroup; item: CatalogItem }) {
   const t = useT();
-  const spec = previews[item.id];
+  const [map, setMap] = useState<PreviewMap | undefined>(() => cachedPreviews(group.id));
+  useEffect(() => {
+    let live = true;
+    if (!map) loadPreviews(group.id).then((m) => live && setMap(m));
+    return () => {
+      live = false;
+    };
+  }, [group.id, map]);
+  const spec = map?.[item.id];
   const file = spec?.file ?? item.file;
   const rows = spec?.props.map((r) => [r[0], r[1], r[2], r[3] ? t(r[3][0], r[3][1]) : ""]) ?? [];
   const head = spec?.propsHead?.map(([zh, en]) => t(zh, en));
@@ -35,11 +44,15 @@ export function ComponentPage({ group, item }: { group: CatalogGroup; item: Cata
         ) : null}
       </div>
       <Code label="terminal">{add}</Code>
-      {spec ? <Playground spec={spec} /> : null}
+      {spec ? (
+        <Playground spec={spec} />
+      ) : !map ? (
+        <div className="h-72 animate-pulse rounded-2xl border border-slate-200 bg-[var(--doc-demo)]" aria-busy="true" />
+      ) : null}
       {spec?.examples?.map((ex) => (
         <section key={ex.title[1]} className="space-y-4">
           <h2 className="m-0 text-2xl font-bold tracking-tight text-slate-900">{t(...ex.title)}</h2>
-          <div className="matwind overflow-visible rounded-2xl border border-slate-200 bg-[#fafbfc] p-6">
+          <div className="matwind overflow-visible rounded-2xl border border-slate-200 bg-[var(--doc-demo)] p-6">
             <div className="max-w-sm">
               <ex.Preview />
             </div>

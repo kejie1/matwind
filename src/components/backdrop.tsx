@@ -9,7 +9,7 @@ export const Backdrop = forwardRef<HTMLDivElement, Props>(function Backdrop({ op
     <div
       {...rest}
       ref={ref}
-      className={cn("fixed inset-0 z-[1200] flex items-center justify-center bg-[rgba(0,0,0,0.5)]", className)}
+      className={cn("fixed inset-0 z-[1200] flex items-center justify-center bg-[var(--md-backdrop)]", className)}
     >
       {children}
     </div>

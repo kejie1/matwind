@@ -48,7 +48,7 @@ export const TableRow = forwardRef<HTMLTableRowElement, HTMLAttributes<HTMLTable
         ref={ref}
         className={cn(
           hover && "hover:bg-[var(--md-action-hover)]",
-          selected && "bg-[color-mix(in_srgb,var(--md-primary)_8%,transparent)]",
+          selected && "bg-[var(--md-action-selected)]",
           className,
         )}
       />

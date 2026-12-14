@@ -16,7 +16,7 @@ export const MobileStepper = forwardRef<HTMLDivElement, Props>(function MobileSt
   ref,
 ) {
   return (
-    <div ref={ref} className={cn("flex items-center justify-between bg-[#fafafa] p-2", className)}>
+    <div ref={ref} className={cn("flex items-center justify-between bg-[var(--md-background-subtle)] text-[var(--md-text)] p-2", className)}>
       {backButton}
       {variant === "text" ? (
         <span className="text-sm text-[var(--md-text-secondary)]">

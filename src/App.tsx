@@ -1,12 +1,18 @@
-import { useEffect, useState, type ComponentType } from "react";
+import { Suspense, lazy, useEffect, useState, type ComponentType } from "react";
 import { catalog, parsePath } from "./catalog";
 import { Backdrop, MobileBar, SearchModal, SideNav, SkipLink, Topbar } from "./chrome";
 import { useT } from "./locale";
 import { NAME, REPO, VERSION } from "./repo";
-import { IntroPage, InstallPage, ThemingPage, UsagePage } from "./pages/docs";
-import { HomePage } from "./pages/home";
-import { LandingPage } from "./pages/landing";
-import { ComponentPage } from "./pages/component";
+
+// Each page is its own chunk. Component previews are split again per catalog group (src/previews).
+const docs = () => import("./pages/docs");
+const IntroPage = lazy(() => docs().then((m) => ({ default: m.IntroPage })));
+const InstallPage = lazy(() => docs().then((m) => ({ default: m.InstallPage })));
+const UsagePage = lazy(() => docs().then((m) => ({ default: m.UsagePage })));
+const ThemingPage = lazy(() => docs().then((m) => ({ default: m.ThemingPage })));
+const HomePage = lazy(() => import("./pages/home").then((m) => ({ default: m.HomePage })));
+const LandingPage = lazy(() => import("./pages/landing").then((m) => ({ default: m.LandingPage })));
+const ComponentPage = lazy(() => import("./pages/component").then((m) => ({ default: m.ComponentPage })));
 
 const pages: Record<string, ComponentType> = {
   "/": LandingPage,
@@ -115,7 +121,7 @@ export default function App() {
   const wide = !!hit?.item;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f8f9fa] selection:bg-purple-600 selection:text-white">
+    <div className="flex min-h-screen flex-col bg-[var(--doc-bg)] selection:bg-purple-600 selection:text-white">
       <SkipLink />
       <Topbar path={path} onSearch={() => setSearch(true)} />
       <MobileBar open={menu} onToggle={() => setMenu((m) => !m)} label={pageLabel(path, t)} />
@@ -127,6 +133,7 @@ export default function App() {
         <SideNav path={path} hash={hash} />
         <main id="content" className="min-w-0 flex-1 py-8">
           <div className={`mx-auto w-full ${wide ? "max-w-5xl" : "max-w-4xl"}`}>
+            <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
             {hit?.item ? (
               <ComponentPage key={hit.item.id} group={hit.group} item={hit.item} />
             ) : hit?.group && !pages[path] ? (
@@ -134,10 +141,11 @@ export default function App() {
             ) : (
               <Page />
             )}
+            </Suspense>
           </div>
         </main>
       </div>
-      <footer className="border-t border-slate-200 bg-white px-4 py-4 text-xs text-slate-500">
+      <footer className="border-t border-slate-200 bg-[var(--doc-surface)] px-4 py-4 text-xs text-slate-500">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span>MIT {t("许可", "License")} · {NAME} {VERSION}</span>
           <a href={REPO} target="_blank" rel="noreferrer" className="text-slate-600 no-underline hover:text-slate-900">

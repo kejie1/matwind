@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { tokenize } from "./lib/highlight";
 import { useT } from "./locale";
-import { relatedFiles, sourceName, sources, copyFiles, formatBundle } from "./sources";
 
 
 function IconCopy() {
@@ -60,7 +59,7 @@ export function CopyButton({
 const copyOnDark =
   "inline-flex h-7 items-center gap-1.5 rounded-[4px] px-2 text-[12px] text-white/80 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/50";
 
-const copyOnLight =
+export const copyOnLight =
   "inline-flex h-7 items-center gap-1 rounded-[4px] px-2 text-[12px] text-[var(--md-primary)] transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--md-primary)_8%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--md-primary)]";
 
 export function Highlighted({ code }: { code: string }) {
@@ -116,7 +115,7 @@ export function Api({
   return (
     <div className={heading ? "mt-6 space-y-4" : "mt-6"}>
       {heading ? <h2 className="m-0 text-2xl font-bold tracking-tight text-slate-900">{heading}</h2> : null}
-      <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+      <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-[var(--doc-surface)] shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-700">
             <thead className="border-b border-slate-200 bg-slate-100 font-bold text-slate-900">
@@ -162,35 +161,6 @@ export function Api({
           </table>
         </div>
       </div>
-    </div>
-  );
-}
-
-export function SourceFiles({ file, compact }: { file?: string; compact?: boolean }) {
-  const t = useT();
-  const name = sourceName(file);
-  const src = name ? sources[name] : undefined;
-  if (!name || !src) return null;
-  const extra = relatedFiles(name);
-  return (
-    <div className={compact ? "space-y-3" : "mt-10 space-y-3"}>
-      {compact ? null : <h2 className="m-0 text-2xl font-bold tracking-tight text-slate-900">{t("源码", "Source")}</h2>}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <CopyButton text={formatBundle(copyFiles(name))} className={copyOnLight} label={t("复制全部", "Copy All")} />
-        {copyFiles(name).map((f) => (
-          <span key={f} className="inline-flex items-center gap-1">
-            <code className="font-mono text-[12px] text-[var(--doc-muted)]">{f}</code>
-            <CopyButton text={sources[f]} className={copyOnLight} />
-          </span>
-        ))}
-      </div>
-      <Code label={name}>{src}</Code>
-      {extra.length ? (
-        <p className="mb-0 mt-0 text-[13px] text-[var(--doc-muted)]">
-          {t("还要一起拷：", "Also Copy: ")}
-          {extra.join(", ")}
-        </p>
-      ) : null}
     </div>
   );
 }

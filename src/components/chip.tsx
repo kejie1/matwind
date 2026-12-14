@@ -42,10 +42,10 @@ export const Chip = forwardRef<HTMLSpanElement, ChipProps>(function Chip({
       onKeyUp={clickable ? ripple.bind.onKeyUp : undefined}
       className={cn(
         "relative inline-flex max-w-full items-center overflow-hidden border-0 align-middle",
-        "text-[13px] leading-[1.4] tracking-[0.01em] text-[rgba(0,0,0,0.87)]",
+        "text-[13px] leading-[1.4] tracking-[0.01em] text-[var(--md-text)]",
         size === "small" ? "h-6 rounded-xl" : "h-8 rounded-2xl",
         variant === "filled" && !color && "bg-[var(--md-chip)]",
-        variant === "filled" && color === "primary" && "bg-[var(--md-primary)] text-white",
+        variant === "filled" && color === "primary" && "bg-[var(--md-primary)] text-[var(--md-primary-contrast)]",
         variant === "outlined" && "bg-transparent shadow-[inset_0_0_0_1px_var(--md-divider)]",
         variant === "outlined" && color === "primary" && "text-[var(--md-primary)] shadow-[inset_0_0_0_1px_var(--md-outlined-border)]",
         clickable && "cursor-pointer hover:brightness-[0.96]",
@@ -63,7 +63,7 @@ export const Chip = forwardRef<HTMLSpanElement, ChipProps>(function Chip({
         <span
           role="button"
           tabIndex={0}
-          className="relative z-[1] mr-1 inline-flex cursor-pointer text-[rgba(0,0,0,0.26)] hover:text-[rgba(0,0,0,0.4)]"
+          className="relative z-[1] mr-1 inline-flex cursor-pointer text-[var(--md-chip-delete)] hover:text-[var(--md-chip-delete-hover)]"
           onClick={(e) => {
             e.stopPropagation();
             onDelete();

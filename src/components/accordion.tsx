@@ -26,7 +26,7 @@ export const Accordion = forwardRef<HTMLDetailsElement, AccordionProps>(function
   return (
     <details
       ref={ref}
-      className={cn("md-acc border-0 border-b border-solid border-[var(--md-divider)] bg-white", className)}
+      className={cn("md-acc border-0 border-b border-solid border-[var(--md-divider)] bg-[var(--md-surface-1)] text-[var(--md-text)]", className)}
       open={defaultOpen}
     >
       <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-base font-medium tracking-[0.0075em] select-none">

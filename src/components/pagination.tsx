@@ -30,7 +30,7 @@ function PageBtn({
       className={cn(
         "relative inline-flex size-8 items-center justify-center overflow-hidden rounded-full border-0 text-[0.875rem]",
         "cursor-pointer bg-transparent text-[var(--md-text)]",
-        selected && "bg-[var(--md-primary)] text-white",
+        selected && "bg-[var(--md-primary)] text-[var(--md-primary-contrast)]",
         disabled && "pointer-events-none text-[var(--md-action-disabled)]",
       )}
     >

@@ -53,7 +53,7 @@ export const ListSubheader = forwardRef<HTMLLIElement, { children: ReactNode; cl
   ref,
 ) {
   return (
-    <li ref={ref} className={cn("sticky top-0 z-[1] bg-white px-4 py-2 text-sm font-medium text-[var(--md-primary)]", className)}>
+    <li ref={ref} className={cn("sticky top-0 z-[1] bg-[var(--md-surface)] px-4 py-2 text-sm font-medium text-[var(--md-primary)]", className)}>
       {children}
     </li>
   );
@@ -122,7 +122,7 @@ export const ListItemButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes
         className={cn(
           "relative flex min-h-12 w-full items-center gap-4 overflow-hidden border-0 bg-transparent px-4 py-2 text-left",
           "cursor-pointer text-[var(--md-text)] hover:bg-[var(--md-action-hover)]",
-          selected && "bg-[rgba(25,118,210,0.08)]",
+          selected && "bg-[var(--md-action-selected)]",
           disabled && "pointer-events-none text-[var(--md-text-disabled)]",
           className,
         )}

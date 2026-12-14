@@ -38,7 +38,7 @@ export const Step = forwardRef<HTMLSpanElement, StepProps>(function Step({ child
       <span
         className={cn(
           "inline-flex size-6 items-center justify-center rounded-full text-[0.75rem]",
-          on ? "bg-[var(--md-primary)] text-white" : "bg-[var(--md-action-disabled)] text-white",
+          on ? "bg-[var(--md-primary)] text-[var(--md-primary-contrast)]" : "bg-[var(--md-action-disabled)] text-[var(--md-primary-contrast)]",
         )}
       >
         {completed ? (
