@@ -130,7 +130,7 @@ export function Playground({ spec }: { spec: PlaygroundSpec }) {
               </div>
               {spec.controls.map((c) => (
                 <div key={c.name} className="space-y-2">
-                  <label className="block text-xs font-bold capitalize text-slate-700">{c.name}</label>
+                  <label htmlFor={c.kind === "select" || c.kind === "text" ? `pg-${c.name}` : undefined} className="block text-xs font-bold capitalize text-slate-700">{c.name}</label>
                   {c.kind === "radio" && c.options ? (
                     <div className="flex flex-wrap gap-1.5">
                       {c.options.map((opt) => {
@@ -152,6 +152,7 @@ export function Playground({ spec }: { spec: PlaygroundSpec }) {
                   ) : null}
                   {c.kind === "select" && c.options ? (
                     <select
+                      id={`pg-${c.name}`}
                       value={String(p[c.name] ?? "")}
                       onChange={(e) => set(c.name, e.target.value)}
                       className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 focus:border-blue-600 focus:outline-none"
@@ -171,6 +172,7 @@ export function Playground({ spec }: { spec: PlaygroundSpec }) {
                   ) : null}
                   {c.kind === "text" ? (
                     <input
+                      id={`pg-${c.name}`}
                       type="text"
                       value={String(p[c.name] ?? "")}
                       onChange={(e) => set(c.name, e.target.value)}

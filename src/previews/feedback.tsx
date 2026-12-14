@@ -49,7 +49,7 @@ export const previews: Record<string, PlaygroundSpec> = {
           Show backdrop
         </Button>
         <Backdrop open={p.open} onClick={() => set("open", false)}>
-          <CircularProgress />
+          <CircularProgress aria-label="Loading" />
         </Backdrop>
       </>
     ),
@@ -97,11 +97,11 @@ export const previews: Record<string, PlaygroundSpec> = {
       const n = Number(p.value);
       return (
         <div className="flex w-full max-w-sm items-center gap-4">
-          <CircularProgress />
-          <CircularProgress value={Number.isFinite(n) ? n : 40} />
+          <CircularProgress aria-label="Loading" />
+          <CircularProgress aria-label="Upload progress" value={Number.isFinite(n) ? n : 40} />
           <div className="min-w-32 flex-1">
-            <LinearProgress />
-            <LinearProgress value={Number.isFinite(n) ? n : 40} className="mt-3" />
+            <LinearProgress aria-label="Loading" />
+            <LinearProgress aria-label="Upload progress" value={Number.isFinite(n) ? n : 40} className="mt-3" />
           </div>
         </div>
       );

@@ -40,7 +40,7 @@ export function ComponentThumb({ id }: { id: string }) {
       case "avatar":
         return <Avatar>MK</Avatar>;
       case "progress":
-        return <LinearProgress value={65} className="w-24" />;
+        return <LinearProgress aria-label="Progress" value={65} className="w-24" />;
       default:
         return (
           <span className="flex size-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-xs font-bold text-slate-600">

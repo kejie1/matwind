@@ -69,7 +69,7 @@ function SelectChips() {
       renderValue={(v) => (
         <span className="flex flex-wrap gap-1">
           {(v as string[]).map((id) => (
-            <Chip key={id} size="small" onDelete={() => setValue((cur) => cur.filter((x) => x !== id))}>
+            <Chip key={id} size="small">
               {name(id)}
             </Chip>
           ))}
@@ -330,8 +330,8 @@ export const previews: Record<string, PlaygroundSpec> = {
     code: (p) => `<NativeSelect value="${p.value}" onChange={(e) => setValue(e.target.value)}>\n  <option value="apple">Apple</option>\n</NativeSelect>`,
     Preview: ({ p, set }) => (
       <FormControl>
-        <FormLabel>Fruit</FormLabel>
-        <NativeSelect value={p.value} onChange={(e) => set("value", e.target.value)}>
+        <FormLabel htmlFor="fruit">Fruit</FormLabel>
+        <NativeSelect id="fruit" value={p.value} onChange={(e) => set("value", e.target.value)}>
           <option value="apple">Apple</option>
           <option value="orange">Orange</option>
         </NativeSelect>
@@ -351,7 +351,7 @@ export const previews: Record<string, PlaygroundSpec> = {
     code: (p) => emit("Slider", { value: p.value, disabled: p.disabled }),
     Preview: ({ p, set }) => (
       <div className="w-64">
-        <Slider value={p.value} disabled={p.disabled} onChange={(v) => set("value", v)} />
+        <Slider aria-label="Volume" value={p.value} disabled={p.disabled} onChange={(v) => set("value", v)} />
       </div>
     ),
   },
@@ -426,8 +426,8 @@ export const previews: Record<string, PlaygroundSpec> = {
     code: () => `<FormControl>\n  <FormLabel>Fruit</FormLabel>\n  <NativeSelect>...</NativeSelect>\n  <FormHelperText>Hint</FormHelperText>\n</FormControl>`,
     Preview: ({ p, set }) => (
       <FormControl>
-        <FormLabel>Fruit</FormLabel>
-        <NativeSelect value={p.value} onChange={(e) => set("value", e.target.value)}>
+        <FormLabel htmlFor="fruit">Fruit</FormLabel>
+        <NativeSelect id="fruit" value={p.value} onChange={(e) => set("value", e.target.value)}>
           <option value="apple">Apple</option>
           <option value="orange">Orange</option>
         </NativeSelect>
