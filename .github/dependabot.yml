@@ -5,6 +5,14 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # TypeScript 7 (the native Go port) no longer exposes the compiler API from
+      # `import ts from "typescript"` (only `version` is exported; the API lives under
+      # `typescript/unstable/*`). scripts/build-registry.mjs parses src/catalog.ts and
+      # component imports with ts.createSourceFile, so stay on TS 5 until that script
+      # is ported. Remove this entry when it is.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
     groups:
       # One PR for all minor and patch bumps. Major bumps still come as separate PRs.
       npm-minor-patch:
