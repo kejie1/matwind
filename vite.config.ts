@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
-import { catalog, docsNav, liveItems } from "./src/catalog";
+import { catalog, docsNav, liveItems } from "./src/catalog.ts";
 import { prerender } from "./scripts/prerender.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
