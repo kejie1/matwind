@@ -7,7 +7,9 @@ if (!fs.existsSync("dist/index.html")) {
   throw new Error("dist/ is missing: run `npm run build` before `npm run test:e2e`.");
 }
 
-const PORT = 4173;
+// Override with E2E_PORT when 4173 is taken. A server already listening on the port is never
+// reused: it could be serving a different build and silently test the wrong code.
+const PORT = Number(process.env.E2E_PORT ?? 4173);
 
 export default defineConfig({
   testDir: "./e2e",
@@ -25,7 +27,7 @@ export default defineConfig({
   webServer: {
     command: `npx vite preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 60_000,
   },
 });

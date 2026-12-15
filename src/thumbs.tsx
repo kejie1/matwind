@@ -50,7 +50,13 @@ export function ComponentThumb({ id }: { id: string }) {
     }
   })();
   return (
-    <div className="matwind pointer-events-none flex h-full w-full scale-90 items-center justify-center overflow-hidden">
+    // Purely visual preview inside a link that is already named by the item title: hide it from AT
+    // and make it inert so its real inputs are neither focusable nor announced as unlabeled controls.
+    <div
+      aria-hidden="true"
+      {...({ inert: "" } as object)}
+      className="matwind pointer-events-none flex h-full w-full scale-90 items-center justify-center overflow-hidden"
+    >
       {inner}
     </div>
   );

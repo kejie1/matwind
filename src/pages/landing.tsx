@@ -139,7 +139,7 @@ export function LandingPage() {
               <p className="mt-1 text-xs leading-relaxed text-slate-500">{t("主题就是 --md-* 。className 里后写的工具类会覆盖组件自带的，动态像素用 style。", "The theme is --md-*. A later className utility overrides the built-in one; dynamic pixels use style.")}</p>
             </div>
             <div className="doc-scroll doc-code-dark overflow-x-auto rounded-lg bg-[#0f172a] px-3 py-2 font-mono text-xs text-[#cbd5e1]">
-              <Highlighted code={`--md-primary: #1976d2;`} />
+              <Highlighted code={`--md-primary: #1565c0;`} />
             </div>
           </div>
         </div>
@@ -158,7 +158,7 @@ export function LandingPage() {
         <div className="space-y-6">
           {catalog.map((g) => (
             <div key={g.id} className="space-y-2.5">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">{g.title}</h4>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">{g.title}</h3>
               <div className="flex flex-wrap gap-2.5">
                 {g.items.map((it) =>
                   it.skip ? (

@@ -45,13 +45,14 @@ export const SpeedDialAction = forwardRef<HTMLButtonElement, ActionProps>(functi
   ref,
 ) {
   return (
-    <Tooltip title={tooltipTitle}>
-      <span className="my-2">
+    // The Fab is the Tooltip's direct child, so aria-describedby lands on the button itself.
+    <span className="my-2 inline-flex">
+      <Tooltip title={tooltipTitle}>
         <Fab ref={ref} size="small" color="inherit" aria-label={tooltipTitle} onClick={onClick}>
           {icon}
         </Fab>
-      </span>
-    </Tooltip>
+      </Tooltip>
+    </span>
   );
 });
 SpeedDialAction.displayName = "SpeedDialAction";

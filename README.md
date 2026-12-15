@@ -55,7 +55,7 @@ import { Button } from "./components/button";
 | `<html class="light">` | light, ignores the OS |
 | no class | follows `prefers-color-scheme` |
 
-Tailwind `dark:` utilities follow the same rules. When you change a color, set both: `--md-primary: light-dark(#1976d2, #90caf9);`
+Tailwind `dark:` utilities follow the same rules. When you change a color, set both: `--md-primary: light-dark(#1565c0, #90caf9);`
 
 ## CLI
 

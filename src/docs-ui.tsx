@@ -122,7 +122,7 @@ export function Api({
               <tr>
                 {cols.map((h, j) => (
                   <th key={h || j} className={`p-4 ${widths[j] ?? ""}`}>
-                    {h}
+                    {h || <span className="sr-only">{t("项目", "Item")}</span>}
                   </th>
                 ))}
               </tr>

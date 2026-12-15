@@ -246,7 +246,15 @@ export const previews: Record<string, PlaygroundSpec> = {
     ],
     code: (p) => emit("Typography", { variant: p.variant, color: p.color === "inherit" ? undefined : p.color, gutterBottom: p.gutterBottom }, p.children),
     Preview: ({ p }) => (
-      <Typography variant={p.variant} color={p.color} gutterBottom={p.gutterBottom}>
+      // h1–h6 / subtitle variants render as <div> in the demo: the docs page has its own heading
+      // outline and a preview must not inject <h1>/<h4> into it. The component itself still maps
+      // variant -> semantic tag by default.
+      <Typography
+        variant={p.variant}
+        component={/^(h\d|subtitle)/.test(String(p.variant)) ? "div" : undefined}
+        color={p.color}
+        gutterBottom={p.gutterBottom}
+      >
         {p.children}
       </Typography>
     ),

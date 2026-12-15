@@ -31,6 +31,7 @@ export function HomePage({ category }: { category?: string }) {
 
   return (
     <div className="space-y-8 pb-20">
+      <h1 className="doc-h1">{cat === "All" ? t("组件", "Components") : (catalog.find((g) => g.id === cat)?.title ?? t("组件", "Components"))}</h1>
       <div className="relative w-full">
         <input
           value={q}
@@ -77,7 +78,7 @@ export function HomePage({ category }: { category?: string }) {
         {filtered.map((g) => (
           <section key={g.id} className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold tracking-tight text-slate-900">{g.title}</h3>
+              <h2 className="text-base font-bold tracking-tight text-slate-900">{g.title}</h2>
               <span className="font-mono text-xs text-slate-400">
                 {g.items.length} {g.items.length === 1 ? t("个组件", "component") : t("个组件", "components")}
               </span>
