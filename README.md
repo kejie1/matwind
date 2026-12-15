@@ -160,7 +160,7 @@ npm test           # component tests: keyboard behaviour, ARIA and axe scans (Vi
 npm run registry   # regenerate registry.json from src/catalog.ts
 ```
 
-`registry.json` is generated from `src/catalog.ts` with the TypeScript compiler and committed, so every tag has it. Commit it whenever you add or change a component; `npm run check` (and CI) fails if it is stale. CI runs build, check and test on Node 20 and 22 for every pull request and push to `main`.
+`registry.json` is generated from `src/catalog.ts` with the TypeScript compiler and committed, so every tag has it. Commit it whenever you add or change a component; `npm run check` (and CI) fails if it is stale. CI runs build, check and test on Node 22 and 24 for every pull request and push to `main`. Developing in this repo needs Node `^22.22.2 || >=24.15.0` (see `.nvmrc`); the published CLI (`npx matwind`) still runs on Node 18+.
 
 Struck-through catalog names are out of scope (Autocomplete, Box, Grid, Stack, DatePicker, DataGrid, dark mode).
 
