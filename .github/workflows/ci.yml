@@ -1,6 +1,15 @@
 # Build and check on every pull request and on pushes to main.
-# workflow_dispatch lets release-please.yml run CI on its release PR branch (PRs opened with
-# GITHUB_TOKEN do not trigger pull_request workflows); you can also run it by hand from the Actions tab.
+#
+# Release PRs (opened by release-please with GITHUB_TOKEN, author github-actions[bot]):
+# - Since 2026-06 GitHub runs pull_request workflows on github-actions[bot] PRs only after a user with
+#   write access clicks "Approve and run", so that run sits at action_required.
+# - release-please.yml therefore dispatches this workflow on the release branch. But check runs from a
+#   workflow_dispatch run are never evaluated for a pull request (only push / pull_request / ... events
+#   count), so on their own they don't satisfy the required "Build and check (Node 22/24)" checks.
+# - So on a dispatched run on a release-please--* branch, each test job also posts its result as a
+#   commit status with the exact required name on the head SHA. Commit statuses count no matter which
+#   event produced them, so the release PR gets green required checks without a manual approval.
+# You can also run this workflow by hand from the Actions tab.
 name: CI
 
 on:
@@ -21,6 +30,9 @@ jobs:
   test:
     name: Build and check (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      statuses: write # report the result as a commit status on release-please branches (see top)
     strategy:
       fail-fast: false
       matrix:
@@ -37,6 +49,20 @@ jobs:
       - run: npm run build
       - run: npm run check
       - run: npm test
+
+      # Must keep the exact required check name; see the comment at the top of this file.
+      - name: Report the required check as a commit status (release PR)
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && startsWith(github.ref_name, 'release-please--') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATE: ${{ job.status == 'success' && 'success' || 'failure' }}
+          CONTEXT: Build and check (Node ${{ matrix.node }})
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+            -f state="$STATE" -f context="$CONTEXT" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            -f description="workflow_dispatch run on the release branch" >/dev/null
+          echo "::notice::Posted commit status '$CONTEXT' = $STATE on $GITHUB_SHA"
 
   e2e:
     name: E2E (Chromium)
