@@ -23,6 +23,10 @@ updates:
         update-types: ['version-update:semver-major']
       - dependency-name: '@types/react-dom'
         update-types: ['version-update:semver-major']
+      # Keep @types/node on the minimum supported dev Node (22), so types don't
+      # offer APIs that newer Node versions add.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       # One PR for all minor and patch bumps. Major bumps still come as separate PRs.
       npm-minor-patch:
