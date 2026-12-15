@@ -29,6 +29,25 @@ Entries for 1.4.3 and earlier were written by hand in Keep a Changelog style.
 
 - `npx matwind add` never overwrites a file you changed. If your `material.css` differs from the one you got (edited, or from an older version), `add` skips it with a WARNING. Run `npx matwind add <component> --overwrite` to take the new `material.css` and component files, or copy the new `:root` block by hand. Re-add the components listed above to pick up the token changes.
 
+## [1.5.0](https://github.com/kejie1/matwind/compare/v1.4.3...v1.5.0) (2026-12-15)
+
+
+### Features
+
+* dark mode, theme toggle and per-page code splitting ([#21](https://github.com/kejie1/matwind/issues/21)) ([9ab69da](https://github.com/kejie1/matwind/commit/9ab69da6316fa0a2e6997a6bae94c81d108c5250))
+
+
+### Bug Fixes
+
+* **a11y:** darker primary ([#1565](https://github.com/kejie1/matwind/issues/1565)c0), structural fixes, Popover focus, Rating keyboard, dark-mode axe scans ([#28](https://github.com/kejie1/matwind/issues/28)) ([659b913](https://github.com/kejie1/matwind/commit/659b913627ae1faa823bf386f86c1a9c4938c8c1))
+* **a11y:** label Pagination nav and TransferList buttons, aria-current on the active Step, aria passthrough on ToggleButtonGroup/CircularProgress, decorative CardMedia without alt ([115036e](https://github.com/kejie1/matwind/commit/115036edb5250d0e4cd51283ecd81b981f3f2764))
+* **bottom-navigation:** mark the selected action with aria-current instead of invalid aria-selected ([b42a281](https://github.com/kejie1/matwind/commit/b42a281abc2bc1b381377a1ed0a9d7ff225c4924))
+* **chip:** Enter/Space activate clickable chips, name the delete control, Backspace/Delete delete ([76d9906](https://github.com/kejie1/matwind/commit/76d990698a7fa6ce9b06e491086a271d271f3cb3))
+* **dialog:** name Dialog from its DialogTitle; accept aria-label/labelledby/describedby on Dialog, Modal and Drawer ([19d3dee](https://github.com/kejie1/matwind/commit/19d3dee86fc7dc72d03a2b9efe209515c394226d))
+* **rating:** ignore keyboard activation when readOnly; accept aria-label/aria-labelledby ([a3179f4](https://github.com/kejie1/matwind/commit/a3179f44201e6b0a96f01bde46d33677555cd8a7))
+* **text-field:** derive the input id from useId so fields with the same label don't share an id ([e31e9e1](https://github.com/kejie1/matwind/commit/e31e9e17bd3e3e373d79739663722d38e0179740))
+* **tooltip:** dismiss with Escape (WCAG 1.4.13) ([9e9fd85](https://github.com/kejie1/matwind/commit/9e9fd8502217c132129010ddfdc074d65d252a41))
+
 ## [1.4.3] - 2026-12-14
 
 ### Fixed
