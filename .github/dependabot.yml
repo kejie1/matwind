@@ -13,6 +13,16 @@ updates:
       # is ported. Remove this entry when it is.
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
+      # Staying on React 18 for now: the library and its copy-paste components target
+      # React 18 (forwardRef etc.). Revisit as a deliberate migration, not a bot bump.
+      - dependency-name: react
+        update-types: ['version-update:semver-major']
+      - dependency-name: react-dom
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/react'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/react-dom'
+        update-types: ['version-update:semver-major']
     groups:
       # One PR for all minor and patch bumps. Major bumps still come as separate PRs.
       npm-minor-patch:
