@@ -10,8 +10,10 @@
 # - 用 GITHUB_TOKEN 发出的 workflow_dispatch 是 GitHub 允许触发新运行的例外。这样 publish.yml
 #   在 tag 上作为独立运行启动，npm 看到的仍是 publish.yml，现有配置不用改。
 #
-# release PR 是 GITHUB_TOKEN 开的，pull_request 事件不会触发 CI，所以这里会在 release PR 的
-# 分支上手动触发 ci.yml，让 PR 上的检查（Build and check (Node 20/22)）照常出现。
+# release PR 是 GITHUB_TOKEN 开的（作者 github-actions[bot]）。GitHub 现在会为它触发 pull_request CI，但要有写权限的人
+# 点 "Approve and run" 才会跑，否则停在 action_required。所以这里在 release PR 分支上手动触发 ci.yml。
+# workflow_dispatch 的 check run 不计入 PR 的必需检查，ci.yml 会在这种运行里把结果再写成同名的 commit status
+# （Build and check (Node 22/24)），这样不用手动批准，必需检查也能变绿。
 name: Release Please
 
 on:
