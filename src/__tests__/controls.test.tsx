@@ -296,9 +296,103 @@ describe("Rating", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  // TODO(a11y): radios should use a roving tabindex (one Tab stop) with Arrow keys moving the
-  // value, per the WAI-ARIA radio group pattern. Today every star is its own Tab stop.
-  it.todo("Arrow keys move the value and only the checked star is in the tab order");
+  describe("radio group keyboard pattern", () => {
+    function Controlled(props: { initial?: number; readOnly?: boolean; disabled?: boolean; onChange?: (v: number) => void }) {
+      const [v, setV] = useState(props.initial ?? 0);
+      return (
+        <>
+          <button type="button">before</button>
+          <Rating
+            value={v}
+            aria-label="Score"
+            readOnly={props.readOnly}
+            disabled={props.disabled}
+            onChange={(n) => {
+              props.onChange?.(n);
+              setV(n);
+            }}
+          />
+          <button type="button">after</button>
+        </>
+      );
+    }
+    const star = (n: number) => screen.getByRole("radio", { name: n + " Stars" });
+
+    it("only the checked star is in the tab order (the first one when nothing is selected)", () => {
+      const { unmount } = render(<Controlled initial={3} />);
+      expect(screen.getAllByRole("radio").map((r) => r.getAttribute("tabindex"))).toEqual(["-1", "-1", "0", "-1", "-1"]);
+      unmount();
+      render(<Controlled initial={0} />);
+      expect(screen.getAllByRole("radio").map((r) => r.getAttribute("tabindex"))).toEqual(["0", "-1", "-1", "-1", "-1"]);
+    });
+
+    it("the group is a single Tab stop", async () => {
+      const user = userEvent.setup();
+      render(<Controlled initial={2} />);
+      await user.tab();
+      await user.tab();
+      expect(star(2)).toHaveFocus();
+      await user.tab();
+      expect(screen.getByRole("button", { name: "after" })).toHaveFocus();
+    });
+
+    it("Arrow keys move focus and the value, wrapping at the ends", async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<Controlled initial={2} onChange={onChange} />);
+      star(2).focus();
+      await user.keyboard("{ArrowRight}");
+      expect(star(3)).toHaveFocus();
+      expect(onChange).toHaveBeenLastCalledWith(3);
+      expect(star(3)).toHaveAttribute("aria-checked", "true");
+      expect(star(3)).toHaveAttribute("tabindex", "0");
+      await user.keyboard("{ArrowUp}");
+      expect(star(4)).toHaveFocus();
+      await user.keyboard("{ArrowLeft}{ArrowDown}");
+      expect(star(2)).toHaveFocus();
+      expect(onChange).toHaveBeenLastCalledWith(2);
+      await user.keyboard("{ArrowLeft}{ArrowLeft}");
+      expect(star(5)).toHaveFocus(); // 1 -> wraps to 5
+      expect(onChange).toHaveBeenLastCalledWith(5);
+      await user.keyboard("{ArrowRight}");
+      expect(star(1)).toHaveFocus();
+    });
+
+    it("readOnly: arrow keys change nothing", async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<Controlled initial={2} readOnly onChange={onChange} />);
+      star(2).focus();
+      await user.keyboard("{ArrowRight}{ArrowLeft}");
+      expect(onChange).not.toHaveBeenCalled();
+      expect(star(2)).toHaveFocus();
+      expect(star(2)).toHaveAttribute("aria-checked", "true");
+    });
+
+    it("disabled: no star is focusable and arrow keys change nothing", async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<Controlled initial={2} disabled onChange={onChange} />);
+      expect(screen.getByRole("radiogroup")).toHaveAttribute("aria-disabled", "true");
+      for (const r of screen.getAllByRole("radio")) expect(r).toBeDisabled();
+      await user.tab();
+      await user.tab();
+      expect(screen.getByRole("button", { name: "after" })).toHaveFocus();
+      await user.click(star(4));
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("axe (enabled, readOnly, disabled)", async () => {
+      const { container } = render(
+        <>
+          <Controlled initial={3} />
+          <Controlled initial={3} readOnly />
+          <Controlled initial={3} disabled />
+        </>,
+      );
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
 
   it("axe", async () => {
     const { container } = render(<Rating value={3} aria-label="Quality" onChange={() => {}} />);
@@ -439,6 +533,18 @@ describe("SpeedDial", () => {
     expect(screen.getByRole("tooltip")).toHaveTextContent("Copy");
     await user.keyboard("{Enter}");
     expect(onCopy).toHaveBeenCalledTimes(1);
+  });
+
+  it("the tooltip is associated with the action button itself (aria-describedby)", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(fab());
+    const copy = screen.getByRole("button", { name: "Copy" });
+    expect(copy).not.toHaveAttribute("aria-describedby");
+    act(() => copy.focus());
+    const tip = screen.getByRole("tooltip");
+    expect(copy.getAttribute("aria-describedby")).toContain(tip.id);
+    expect(copy).toHaveAccessibleDescription("Copy");
   });
 
   it("axe: closed and open", async () => {

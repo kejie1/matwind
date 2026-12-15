@@ -90,19 +90,55 @@ describe("Popover", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("its content stays in tab order after the anchor", async () => {
+  it("its content is reachable by Tab from the paper that received focus", async () => {
     const user = userEvent.setup();
     render(<PopoverHarness />);
     await user.click(trigger());
-    await user.tab(); // Elsewhere
     await user.tab();
     expect(screen.getByRole("button", { name: "Inside" })).toHaveFocus();
   });
 
-  // TODO(a11y): MUI's Popover moves focus into the paper on open and back to the anchor
-  // on close (Escape / click-away). Ours leaves focus where it was, so keyboard users must
-  // Tab to reach the content and focus is lost to <body> when it closes from inside.
-  it.todo("moves focus into the popover on open and returns it to the anchor on close");
+  describe("focus management", () => {
+    const paper = () => screen.getByText("The content of the Popover.").parentElement!;
+
+    it("moves focus into the popover on open", async () => {
+      const user = userEvent.setup();
+      render(<PopoverHarness />);
+      await user.click(trigger());
+      expect(paper()).toHaveFocus();
+      await user.tab();
+      expect(screen.getByRole("button", { name: "Inside" })).toHaveFocus();
+    });
+
+    it("returns focus to the anchor when Escape closes it", async () => {
+      const user = userEvent.setup();
+      render(<PopoverHarness />);
+      await user.click(trigger());
+      await user.tab(); // focus the Inside button
+      await user.keyboard("{Escape}");
+      expect(screen.queryByText("The content of the Popover.")).toBeNull();
+      expect(trigger()).toHaveFocus();
+    });
+
+    it("returns focus to the anchor when it closes from the keyboard-opened anchor too", async () => {
+      const user = userEvent.setup();
+      render(<PopoverHarness />);
+      trigger().focus();
+      await user.keyboard("{Enter}");
+      expect(paper()).toHaveFocus();
+      await user.keyboard("{Escape}");
+      expect(trigger()).toHaveFocus();
+    });
+
+    it("does not steal focus back when the user clicked away onto another control", async () => {
+      const user = userEvent.setup();
+      render(<PopoverHarness />);
+      await user.click(trigger());
+      await user.click(screen.getByRole("button", { name: "Elsewhere" }));
+      expect(screen.queryByText("The content of the Popover.")).toBeNull();
+      expect(screen.getByRole("button", { name: "Elsewhere" })).toHaveFocus();
+    });
+  });
 
   describe("axe", () => {
     it("closed", async () => {

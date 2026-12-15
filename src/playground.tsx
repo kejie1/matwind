@@ -141,7 +141,7 @@ export function Playground({ spec }: { spec: PlaygroundSpec }) {
                             type="button"
                             onClick={() => set(c.name, opt)}
                             className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold capitalize transition ${
-                              on ? "bg-[#1976d2] text-white shadow-xs" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                              on ? "bg-[#1565c0] text-white shadow-xs" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                             }`}
                           >
                             {opt}

@@ -13,9 +13,9 @@
  */
 :root {
   color-scheme: light dark;
-  --md-primary: light-dark(#1976d2, #90caf9);
+  --md-primary: light-dark(#1565c0, #90caf9);
   --md-primary-light: light-dark(#42a5f5, #e3f2fd);
-  --md-primary-dark: light-dark(#1565c0, #42a5f5);
+  --md-primary-dark: light-dark(#0d47a1, #42a5f5);
   --md-primary-contrast: light-dark(#fff, rgba(0, 0, 0, 0.87));
   --md-secondary: light-dark(#9c27b0, #ce93d8);
   --md-secondary-dark: light-dark(#7b1fa2, #ab47bc);
@@ -46,7 +46,7 @@
   --md-chip: light-dark(#e0e0e0, rgba(255, 255, 255, 0.16));
   --md-chip-delete: light-dark(rgba(0, 0, 0, 0.26), rgba(255, 255, 255, 0.26));
   --md-chip-delete-hover: light-dark(rgba(0, 0, 0, 0.4), rgba(255, 255, 255, 0.4));
-  --md-avatar: light-dark(#bdbdbd, #757575);
+  --md-avatar: #757575;
   --md-avatar-text: #fff;
   --md-skeleton: light-dark(rgba(0, 0, 0, 0.11), rgba(255, 255, 255, 0.13));
   /* Surfaces. Dark adds the Material 2 white overlay per elevation (dp). */
@@ -72,12 +72,12 @@
   --md-divider: light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.12));
   --md-action-active: light-dark(rgba(0, 0, 0, 0.54), rgba(255, 255, 255, 0.7));
   --md-action-hover: light-dark(rgba(0, 0, 0, 0.04), rgba(255, 255, 255, 0.08));
-  --md-action-selected: light-dark(rgba(25, 118, 210, 0.08), rgba(144, 202, 249, 0.16));
+  --md-action-selected: light-dark(rgba(21, 101, 192, 0.08), rgba(144, 202, 249, 0.16));
   --md-action-disabled: light-dark(rgba(0, 0, 0, 0.26), rgba(255, 255, 255, 0.3));
   --md-action-disabled-bg: light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.12));
   --md-action-focus: light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.12));
   --md-hover-opacity: 0.04;
-  --md-outlined-border: light-dark(rgba(25, 118, 210, 0.5), rgba(144, 202, 249, 0.5));
+  --md-outlined-border: light-dark(rgba(21, 101, 192, 0.5), rgba(144, 202, 249, 0.5));
   --md-outlined-border-error: light-dark(rgba(211, 47, 47, 0.5), rgba(244, 67, 54, 0.5));
   --md-input-border: light-dark(rgba(0, 0, 0, 0.23), rgba(255, 255, 255, 0.23));
   --md-filled-bg: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.09));

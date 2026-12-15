@@ -575,20 +575,20 @@ export function ThemingPage() {
         <P>
           打开 <code className="font-mono text-[13px]">material.css</code> 的{" "}
           <code className="font-mono text-[13px]">:root</code>，改变量值。不要在每个组件里写死{" "}
-          <code className="font-mono text-[13px]">#1976d2</code>。
+          <code className="font-mono text-[13px]">#1565c0</code>。
         </P>
       ) : (
         <P>
           Open <code className="font-mono text-[13px]">:root</code> in{" "}
           <code className="font-mono text-[13px]">material.css</code> and change the values. Don't hardcode{" "}
-          <code className="font-mono text-[13px]">#1976d2</code> in each component.
+          <code className="font-mono text-[13px]">#1565c0</code> in each component.
         </P>
       )}
       <div className="mt-4">
         <Code label="material.css">{`:root {
   /* light-dark(light, dark): see Dark mode below */
-  --md-primary: light-dark(#1976d2, #90caf9);
-  --md-primary-dark: light-dark(#1565c0, #42a5f5);
+  --md-primary: light-dark(#1565c0, #90caf9);
+  --md-primary-dark: light-dark(#0d47a1, #42a5f5);
   --md-primary-contrast: light-dark(#fff, rgba(0, 0, 0, 0.87));
   --md-error: light-dark(#d32f2e, #f44336);
   --md-radius: 4px;
@@ -688,13 +688,13 @@ document.documentElement.classList.toggle("light", !isDark);
       </div>
       {lang === "zh" ? (
         <P>
-          改主题色时两种模式一起写：<code className="font-mono text-[13px]">--md-primary: light-dark(#1976d2, #90caf9);</code>。只想要浅色的老项目，在{" "}
+          改主题色时两种模式一起写：<code className="font-mono text-[13px]">--md-primary: light-dark(#1565c0, #90caf9);</code>。只想要浅色的老项目，在{" "}
           <code className="font-mono text-[13px]">{"<html>"}</code> 上加 <code className="font-mono text-[13px]">class="light"</code> 就和以前一样。深色下的卡片、菜单背景用 <code className="font-mono text-[13px]">--md-surface-1</code> …{" "}
           <code className="font-mono text-[13px]">--md-surface-24</code>，数字是高度（dp）。
         </P>
       ) : (
         <P>
-          When you change a color, set both modes: <code className="font-mono text-[13px]">--md-primary: light-dark(#1976d2, #90caf9);</code>. To stay light-only, put{" "}
+          When you change a color, set both modes: <code className="font-mono text-[13px]">--md-primary: light-dark(#1565c0, #90caf9);</code>. To stay light-only, put{" "}
           <code className="font-mono text-[13px]">class="light"</code> on <code className="font-mono text-[13px]">{"<html>"}</code>. Raised backgrounds use <code className="font-mono text-[13px]">--md-surface-1</code> … <code className="font-mono text-[13px]">--md-surface-24</code>{" "}
           (the number is the elevation in dp).
         </P>

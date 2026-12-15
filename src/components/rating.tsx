@@ -1,4 +1,4 @@
-import { forwardRef, useState } from "react";
+import { forwardRef, useRef, useState, type KeyboardEvent } from "react";
 import { cn } from "../lib/cn";
 
 type Props = {
@@ -6,6 +6,7 @@ type Props = {
   onChange?: (value: number) => void;
   max?: number;
   readOnly?: boolean;
+  disabled?: boolean;
   size?: "small" | "medium" | "large";
   className?: string;
   "aria-label"?: string;
@@ -13,11 +14,25 @@ type Props = {
 };
 
 export const Rating = forwardRef<HTMLSpanElement, Props>(function Rating(
-  { value, onChange, max = 5, readOnly, size = "medium", className, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy },
+  { value, onChange, max = 5, readOnly, disabled, size = "medium", className, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy },
   ref,
 ) {
   const [hover, setHover] = useState(0);
   const shown = hover || value;
+  const stars = useRef<(HTMLButtonElement | null)[]>([]);
+  // Roving tabindex (WAI-ARIA radio group): the group is ONE tab stop, on the checked star
+  // (or the first one when nothing is selected). Arrow keys move and select.
+  const stop = value >= 1 && value <= max ? value : 1;
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const step = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    if (readOnly || disabled) return;
+    const from = stars.current.indexOf(e.currentTarget);
+    const next = (from + step + max) % max;
+    stars.current[next]?.focus();
+    onChange?.(next + 1);
+  };
   const px = size === "small" ? 18 : size === "large" ? 30 : 24;
   return (
     <span
@@ -26,7 +41,8 @@ export const Rating = forwardRef<HTMLSpanElement, Props>(function Rating(
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
       aria-readonly={readOnly || undefined}
-      className={cn("inline-flex text-[var(--md-rating)]", readOnly && "pointer-events-none", className)}
+      aria-disabled={disabled || undefined}
+      className={cn("inline-flex text-[var(--md-rating)]", readOnly && "pointer-events-none", disabled && "pointer-events-none opacity-[0.38]", className)}
       onMouseLeave={() => setHover(0)}
     >
       {Array.from({ length: max }, (_, i) => {
@@ -35,8 +51,14 @@ export const Rating = forwardRef<HTMLSpanElement, Props>(function Rating(
         return (
           <button
             key={n}
+            ref={(el) => {
+              stars.current[i] = el;
+            }}
             type="button"
             role="radio"
+            tabIndex={n === stop ? 0 : -1}
+            disabled={disabled}
+            onKeyDown={onKeyDown}
             aria-checked={value === n}
             aria-label={`${n} Stars`}
             className="inline-flex cursor-pointer border-0 bg-transparent p-[2px] text-inherit"
