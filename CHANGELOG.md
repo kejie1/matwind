@@ -39,7 +39,7 @@ Entries for 1.4.3 and earlier were written by hand in Keep a Changelog style.
 
 ### Bug Fixes
 
-* **a11y:** darker primary ([#1565](https://github.com/kejie1/matwind/issues/1565)c0), structural fixes, Popover focus, Rating keyboard, dark-mode axe scans ([#28](https://github.com/kejie1/matwind/issues/28)) ([659b913](https://github.com/kejie1/matwind/commit/659b913627ae1faa823bf386f86c1a9c4938c8c1))
+* **a11y:** darker primary (`#1565c0`), structural fixes, Popover focus, Rating keyboard, dark-mode axe scans ([#28](https://github.com/kejie1/matwind/issues/28)) ([659b913](https://github.com/kejie1/matwind/commit/659b913627ae1faa823bf386f86c1a9c4938c8c1))
 * **a11y:** label Pagination nav and TransferList buttons, aria-current on the active Step, aria passthrough on ToggleButtonGroup/CircularProgress, decorative CardMedia without alt ([115036e](https://github.com/kejie1/matwind/commit/115036edb5250d0e4cd51283ecd81b981f3f2764))
 * **bottom-navigation:** mark the selected action with aria-current instead of invalid aria-selected ([b42a281](https://github.com/kejie1/matwind/commit/b42a281abc2bc1b381377a1ed0a9d7ff225c4924))
 * **chip:** Enter/Space activate clickable chips, name the delete control, Backspace/Delete delete ([76d9906](https://github.com/kejie1/matwind/commit/76d990698a7fa6ce9b06e491086a271d271f3cb3))
